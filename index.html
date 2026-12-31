@@ -1,1439 +1,1280 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>끌레르뷰티 · 글로우로그</title>
-  <!-- 엑셀(.xlsx/.xls/.csv) 파싱 라이브러리 -->
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <style>
-    :root {
-      --bg: #f6f7f9;
-      --card: #ffffff;
-      --teal: #17b2a6;
-      --teal-soft: #e6f7f5;
-      --text: #22252a;
-      --muted: #6f7680;
-      --line: #eceff2;
-      --pink: #e56b8a;
-      --gold: #d9a441;
-      --blue: #2f95e0;
-      --danger: #c63b4b;
-      --safe-top: env(safe-area-inset-top, 0px);
-      --safe-bottom: env(safe-area-inset-bottom, 0px);
-    }
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>끌레르뷰티 · 글로우로그</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@600&display=swap">
+<!-- 엑셀(.xlsx/.xls/.csv) 파싱 라이브러리 -->
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+<style>
+:root{--ivory:#F6F1E7;--paper:#FFFDF8;--line:#E6DCC6;--gold:#C6A76A;--gold-soft:#F1E8D2;--green:#1F3D33;--green-soft:#E6EEE9;--ink:#2B2B2B;--muted:#6B655A;--danger:#A8423F;--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--ivory);color:var(--ink);font:14px/1.55 "Noto Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:"Noto Serif KR","Nanum Myeongjo",serif;font-weight:600;margin:0;line-height:1.3}
+h1{font-size:24px}h2{font-size:18px}h3{font-size:16px}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{width:100%;min-width:0;border:1px solid #D8CBAE;border-radius:10px;background:#fff;padding:9px 12px;min-height:42px}
+input[type=checkbox]{width:18px;height:18px;min-height:0;accent-color:var(--green);flex:none}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button{cursor:pointer}
+.btn{border:1px solid #D8CBAE;background:var(--paper);border-radius:10px;padding:8px 14px;font-weight:700;min-height:42px;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.pri{background:var(--green);border-color:var(--green);color:#fff}
+.btn.gold{background:var(--gold);border-color:var(--gold)}
+.btn.line{border-color:var(--green);color:var(--green);background:transparent}
+.btn.bad{color:var(--danger);border-color:#E5C5C3}
+.btn.sm{min-height:34px;padding:4px 10px;font-size:12px;border-radius:8px}
+label.btn input{display:none}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
+.muted{color:var(--muted);font-size:13px}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.between{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.stack{display:flex;flex-direction:column;gap:12px;min-width:0}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.tag{display:inline-block;background:var(--gold-soft);border-radius:99px;padding:1px 9px;font-size:12px;font-weight:700;white-space:nowrap}
+.tag.green{background:var(--green-soft);color:var(--green)}
+.tag.bad{background:#F6E1E0;color:var(--danger)}
+.li{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--line);padding:11px 4px;min-width:0}
+.li:last-child{border-bottom:0}
+.li>span{min-width:0;overflow-wrap:anywhere}
+.li small{display:block;color:var(--muted);font-size:12px}
+button.li.on{background:var(--green);color:#fff;border-radius:10px;padding-inline:12px}
+button.li.on small{color:#D9C08A}
+.empty{color:var(--muted);padding:18px 4px;text-align:center}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;flex:none}
+.chip{flex:none;border:1px solid #D8CBAE;background:var(--paper);border-radius:99px;padding:6px 14px;min-height:36px;font-size:13px}
+.chip.on{background:var(--green);border-color:var(--green);color:#fff}
+.kpi{font:600 26px/1.3 "Noto Serif KR",serif;font-variant-numeric:tabular-nums;color:var(--green);white-space:nowrap}
+.kpi.dark,.card.dark .kpi{color:#fff}
+.card.dark{background:var(--green);border-color:var(--green);color:#fff}
+.bars{display:flex;align-items:flex-end;gap:14px;height:230px;margin-top:12px}
+.bars>div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;min-width:0;font-size:12px}
+.bars i{display:block;width:100%;max-width:60px;background:var(--gold);border-radius:6px 6px 0 0;min-height:2px}
+.bars>div:last-child i{background:var(--green)}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+.scroll-x{overflow-x:auto}
 
-    /* PC/태블릿/모바일 통합 반응형 프레임 */
-    .app {
-      width: 100%;
-      max-width: 1320px;
-      margin: 0 auto;
-      min-height: 100vh;
-      background: var(--card);
-      box-shadow: 0 0 24px rgba(0,0,0,0.04);
-      padding-bottom: calc(24px + var(--safe-bottom));
-    }
-    @media (max-width: 900px) {
-      .app { padding-bottom: calc(76px + var(--safe-bottom)); }
-    }
+/* calendar */
+.dow,.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.dow{color:var(--muted);font-size:12px;padding:8px 0 4px}
+.cal{gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.day{background:var(--paper);border:0;text-align:left;padding:6px;min-height:96px;display:flex;flex-direction:column;gap:3px;min-width:0;overflow:hidden}
+.day.blank{background:var(--ivory);cursor:default}
+.day b{font-size:13px}.day.sun b{color:#B24C4A}.day.sat b{color:#3F6390}
+.day.today b{background:var(--gold);color:var(--ink);border-radius:99px;width:24px;text-align:center}
+.day.sel{background:var(--gold-soft);box-shadow:inset 0 0 0 2px var(--gold)}
+.day em{font-style:normal;font-size:12px;background:var(--green-soft);border-radius:4px;padding:0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tt{display:grid;grid-template-columns:64px minmax(0,1fr);border-top:1px solid var(--line);min-height:48px}
+.tt>span{display:flex;align-items:center;justify-content:center;background:var(--ivory);font-size:12px;color:var(--muted);font-weight:700}
+.tt>div{display:flex;flex-wrap:wrap;gap:6px;padding:5px;align-items:center}
+.slotadd{flex:1;min-width:44px;align-self:stretch;border:0;background:transparent;color:transparent}
+.slotadd:hover,.slotadd:focus-visible{color:var(--muted)}
+.appt{border:1px solid #BCD0C4;background:var(--green-soft);color:var(--green);border-radius:8px;padding:6px 10px;font-weight:700;font-size:13px;text-align:left}
+.appt.완료{background:var(--gold-soft);border-color:var(--gold);color:var(--ink)}
+.appt.취소,.appt.노쇼{background:#eee;border-color:#ddd;color:#777;text-decoration:line-through}
+.datecol{display:grid;grid-template-columns:1fr 1fr;gap:4px;align-content:start;overflow:auto}
+.datecol button{border:1px solid var(--line);background:var(--paper);border-radius:8px;min-height:40px;font-size:13px}
+.datecol button.on{background:var(--green);color:#fff}
 
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      background: #fff;
-      border-bottom: 1px solid var(--line);
-      padding: calc(14px + var(--safe-top)) 20px 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .header-title { font-weight: 800; font-size: 18px; letter-spacing: -0.3px; }
-    .desktop-nav { display: flex; gap: 6px; }
-    .desktop-nav button {
-      border: 1px solid var(--line);
-      background: #fff;
-      color: var(--text);
-      padding: 7px 14px;
-      border-radius: 999px;
-      font-weight: 700;
-      font-size: 13px;
-      cursor: pointer;
-    }
-    .desktop-nav button.active { background: var(--teal); color: #fff; border-color: var(--teal); }
-    @media (max-width: 900px) { .desktop-nav { display: none; } }
+/* customer detail */
+.wallet{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.wallet div{background:var(--ivory);border-radius:10px;padding:9px 12px;font-size:12px;color:var(--muted)}
+.wallet b{display:block;font-size:16px;color:var(--ink);overflow-wrap:anywhere}
+.alert{border:1px solid var(--gold);border-radius:10px;padding:10px 14px;background:var(--paper);white-space:pre-line;overflow-wrap:anywhere}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.ph{position:relative}
+.ph>img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;border:1px solid var(--line);display:block;cursor:pointer;background:#fff}
+.ph>.x{position:absolute;top:4px;right:4px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff}
 
-    .icon-btn { border: none; background: transparent; font-size: 19px; cursor: pointer; padding: 4px 6px; color: var(--teal); }
-    .link-btn { border: none; background: transparent; color: var(--muted); font-weight: 700; cursor: pointer; font-size: 14px; }
-    .badge { font-size: 11px; padding: 4px 8px; border-radius: 999px; background: var(--teal-soft); color: #0c7c73; font-weight: 700; }
+/* modal / editor */
+.modal{position:fixed;inset:0;background:rgba(20,30,25,.5);display:flex;align-items:center;justify-content:center;padding:calc(12px + var(--st)) 12px calc(12px + var(--sb));z-index:60}
+.modal[hidden],.fs[hidden],#login[hidden],#banner[hidden]{display:none}
+.box{background:var(--paper);border-radius:18px;padding:20px;width:100%;max-width:560px;max-height:100%;overflow:auto}
+.field{display:block;margin-bottom:10px;font-size:12px;color:var(--muted)}
+.field>*{margin-top:3px;color:var(--ink);font-size:14px}
+.check{display:flex;gap:10px;align-items:center;padding:7px 0;font-size:14px}
+canvas.sig{width:100%;aspect-ratio:440/105;border:1px solid #D8CBAE;border-radius:10px;touch-action:none;background:#fff;display:block}
+.fs{position:fixed;inset:0;background:#1c211f;z-index:100;display:flex;flex-direction:column}
+.fs-bar{background:var(--paper);padding:calc(8px + var(--st)) 12px 8px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.fs-body{flex:1;overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:12px}
+.stage{position:relative;max-width:100%;background:#fff}
+.stage img{display:block;max-width:100%;height:auto}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#preview img{max-width:95vw;max-height:90vh;border-radius:12px;background:#fff}
+#login{position:fixed;inset:0;z-index:200;background:var(--green);display:flex;align-items:center;justify-content:center;padding:20px}
+#banner{position:fixed;left:12px;right:12px;bottom:calc(88px + var(--sb));margin:auto;max-width:520px;z-index:210;background:var(--danger);color:#fff;border-radius:12px;padding:12px 16px;display:flex;gap:12px;justify-content:space-between;align-items:center}
+pre{background:var(--ivory);border-radius:10px;padding:12px;font-size:11px;white-space:pre-wrap;overflow-wrap:anywhere;user-select:all}
 
-    /* 홈 */
-    .welcome-card { margin: 16px 20px; background: #f2f4f7; border-radius: 16px; padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; }
-    .welcome-name { font-size: 19px; font-weight: 800; margin-bottom: 6px; }
-    .menu-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 12px; padding: 8px 20px 20px; text-align: center; }
-    .menu-item { background: transparent; border: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--text); font-size: 13px; font-weight: 700; padding: 6px 0; }
-    .menu-icon { width: 54px; height: 54px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 26px; background: #f8fafc; border: 1.5px solid var(--line); }
-    .quick-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 6px 20px 20px; max-width: 680px; }
-    .pill-btn-pink { border: 1.5px solid var(--pink); background: #fff; color: var(--text); border-radius: 999px; padding: 13px 10px; font-size: 15px; font-weight: 700; cursor: pointer; }
-    .pill-btn-blue { border: 1.5px solid var(--blue); background: #fff; color: var(--text); border-radius: 999px; padding: 13px 10px; font-size: 15px; font-weight: 700; cursor: pointer; }
-    .section-divider { height: 8px; background: var(--bg); }
-    .home-split { display: grid; grid-template-columns: 1fr 1fr; }
-    @media (max-width: 900px) { .home-split { grid-template-columns: 1fr; } }
-    .today-box { padding: 18px 20px; }
-    .today-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-    .today-title { font-weight: 800; font-size: 15px; display: flex; align-items: center; gap: 6px; }
-    .exp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
-    .exp-item { background: #f8fafc; border: 1px solid var(--line); border-radius: 12px; padding: 14px; text-align: center; font-size: 14px; font-weight: 700; }
-    .exp-item strong { color: var(--pink); font-size: 18px; margin-left: 4px; }
+/* ===== PC (1200px+) : 고정 사이드바 ===== */
+.side{background:var(--green);color:var(--ivory);position:fixed;inset:0 auto 0 0;display:flex;flex-direction:column;gap:6px;overflow:auto;z-index:30}
+.side button{border:0;background:transparent;color:inherit;border-radius:10px;min-height:46px}
+.side button.on{background:var(--ivory);color:var(--green);font-weight:700}
+.brand{font:600 22px "Noto Serif KR",serif}
+.brand small{display:block;font:11px/1.4 sans-serif;letter-spacing:3px;color:#D9C08A}
+.d-p .side{width:220px;padding:26px 14px}
+.d-p .side .brand{padding:0 12px 20px}
+.d-p .side button{text-align:left;padding:0 14px}
+.d-p .side .foot{margin-top:auto;font-size:12px;color:#D9C08A;padding:12px}
+.d-p #main{margin-left:220px}
+.d-p .top{height:72px;padding:0 24px;display:flex;align-items:center;gap:12px;background:var(--paper);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.d-p .top input{max-width:420px;border-radius:99px}
+.d-p .top .sp{margin-left:auto}
+.d-p #view{padding:20px 24px 40px;max-width:1720px}
+.d-p .book{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+.d-p .split{display:grid;grid-template-columns:340px minmax(0,1fr);gap:16px;align-items:start}
+.d-p .listpane{position:sticky;top:92px;max-height:calc(100vh - 112px)}
+.d-p .detail-cols{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;align-items:start}
+.d-p .cal .day{min-height:112px}
 
-    /* 공통 */
-    .pad { padding: 18px 20px; }
-    .top-bar { display: flex; gap: 8px; margin-bottom: 12px; }
-    input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #dce1e7; border-radius: 10px; font-size: 14px; background: #fff; }
-    button.btn { border: 1px solid #dce1e7; background: #fff; color: var(--text); padding: 10px 14px; border-radius: 10px; font-weight: 700; cursor: pointer; white-space: nowrap; }
-    button.btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
-    button.btn-teal { background: var(--teal); color: #fff; border-color: var(--teal); }
-    button.btn-gray { background: #dcdfe4; color: #fff; border-color: #dcdfe4; }
-    button.btn-danger { background: #fff3f4; color: var(--danger); border-color: #f3c6cb; }
-    .cust-card { border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 10px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-    .cust-card:hover { border-color: var(--teal); background: #f9fcfb; }
-    .muted { color: var(--muted); font-size: 13px; }
-    .memo-bubble { font-size: 12px; border: 1px solid #cfe9e6; background: #f7fcfb; color: #2b333a; padding: 6px 9px; border-radius: 10px; max-width: 240px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .spec-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-    .spec-tag { font-size: 12px; background: #f2f5f7; color: #3d444d; padding: 4px 8px; border-radius: 6px; font-weight: 600; }
+/* ===== 태블릿 (768~1199px) : 레일 + 분할 화면, 큰 터치 ===== */
+.d-t .side{width:84px;padding:18px 8px;align-items:stretch;text-align:center;font-size:13px}
+.d-t .side .brand{font-size:18px;color:#D9C08A;margin-bottom:10px}
+.d-t .side button{min-height:58px}
+.d-t .side .foot{margin-top:auto}
+.d-t #main{margin-left:84px}
+.d-t{font-size:15px}
+.d-t .top{display:none}
+.d-t #view{padding:16px 16px 32px}
+.d-t .btn{min-height:50px}.d-t .btn.sm{min-height:42px}
+.d-t input,.d-t select{min-height:50px}
+.d-t .li{min-height:60px}
+.d-t .split{display:grid;grid-template-columns:clamp(240px,30vw,310px) minmax(0,1fr);gap:14px;align-items:start}
+.d-t .listpane{position:sticky;top:16px;max-height:calc(100vh - 32px)}
+.d-t .photos{grid-template-columns:repeat(2,minmax(0,1fr))}
+.d-t .note-big{font-size:17px;line-height:1.8}
+.d-t .daywrap{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:start}
+.listpane{display:flex;flex-direction:column;gap:10px;padding:14px}
+#clist{overflow:auto;min-height:0}
 
-    /* 예약 월간/30분 일간 */
-    .cal-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-    .cal-title { font-size: 18px; font-weight: 800; }
-    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; }
-    .cal-dow { font-size: 12px; font-weight: 700; color: var(--muted); padding: 6px 0; }
-    .cal-dow.sun, .cal-cell.sun .cal-num { color: #e04f5f; }
-    .cal-dow.sat, .cal-cell.sat .cal-num { color: #2f7de0; }
-    .cal-cell { min-height: 76px; border: 1px solid var(--line); border-radius: 10px; padding: 6px 4px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; background: #fff; }
-    .cal-cell.today { border-color: var(--teal); background: #f3fbfa; }
-    .cal-num { font-size: 13px; font-weight: 700; }
-    .cal-cnt { font-size: 11px; background: var(--teal); color: #fff; border-radius: 6px; padding: 2px 7px; font-weight: 700; }
-    .day-strip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 10px; }
-    .day-chip { flex: 0 0 auto; min-width: 62px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 6px; text-align: center; cursor: pointer; background: #fff; font-size: 12px; }
-    .day-chip.active { background: var(--teal); color: #fff; border-color: var(--teal); font-weight: 700; }
-    .tt-row { display: grid; grid-template-columns: 72px 1fr; border-top: 1px solid var(--line); min-height: 44px; }
-    .tt-time { background: #f8f5f2; font-size: 12px; font-weight: 700; color: var(--muted); display: flex; align-items: center; justify-content: center; border-right: 1px solid var(--line); }
-    .tt-slot { padding: 5px; cursor: pointer; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-    .tt-slot:hover { background: #f9fcfb; }
-    .tt-block { background: #b4e83a; color: #1f2b00; border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
-    .tt-block span { display: inline-block; font-size: 11px; font-weight: 600; opacity: 0.85; margin-left: 6px; }
+/* ===== 모바일 (~767px) : 상단 로고 + 하단 탭 ===== */
+.d-m .side{display:none}
+.d-m .top{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--green);color:var(--ivory);padding:calc(14px + var(--st)) 16px 14px;position:sticky;top:0;z-index:20}
+.d-m .top .brand{font-size:19px}
+.d-m .top .btn{background:transparent;color:var(--ivory);border-color:var(--gold)}
+.d-m #view{padding:14px 12px calc(96px + var(--sb))}
+.d-m input,.d-m select,.d-m textarea,.d-m .field>*{font-size:16px}
+.d-m .grid4{grid-template-columns:repeat(2,minmax(0,1fr))}
+.d-m .grid2.mstack{grid-template-columns:minmax(0,1fr)}
+.d-m .kpi{font-size:20px}
+.d-m .day{min-height:52px;padding:4px 2px;align-items:center;cursor:pointer}
+.d-m .day em{font-size:10px;padding:0 6px}
+.d-m .tt{grid-template-columns:52px minmax(0,1fr)}
+.d-m .photos{grid-template-columns:repeat(2,minmax(0,1fr))}
+.d-m .card{padding:14px}
+.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.big button{min-height:88px;border:1px solid var(--line);border-radius:16px;background:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-weight:700;font-size:13px}
+.big svg{width:30px;height:30px;fill:none;stroke:var(--green);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.tabs{display:none}
+.d-m .tabs{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;background:var(--paper);border-top:1px solid var(--line);padding-bottom:var(--sb);z-index:40}
+.tabs button{border:0;background:transparent;min-height:62px;color:var(--muted);font-weight:700}
+.tabs button.on{color:var(--green);box-shadow:inset 0 3px var(--gold)}
 
-    /* 매출 */
-    .sales-layout { display: grid; grid-template-columns: 360px 1fr; gap: 18px; align-items: start; }
-    @media (max-width: 900px) { .sales-layout { grid-template-columns: 1fr; } }
-    .seg-tabs { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid #cce9e6; border-radius: 10px; overflow: hidden; margin-bottom: 12px; }
-    .seg-tab { border: none; background: #fff; padding: 10px 6px; font-weight: 700; font-size: 14px; cursor: pointer; color: var(--muted); }
-    .seg-tab.active { background: #e8f8f6; color: #0c7c73; }
-    .quick-period { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
-    .qp-btn { border: 1px solid #dce1e7; background: #fff; color: var(--text); padding: 8px 6px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; }
-    .qp-btn.active { background: var(--teal); color: #fff; border-color: var(--teal); }
-    .pay-table { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin-top: 12px; }
-    .pay-row { display: flex; justify-content: space-between; padding: 11px 14px; border-bottom: 1px solid var(--line); font-size: 14px; }
-    .pay-row.total { background: #eef9f8; font-weight: 800; color: #0c7c73; border-bottom: none; }
-    .chk-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; font-size: 13px; }
-    .chk-row label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
-    .chk-row input { width: auto; }
+/* 일일 예약표 */
+.sel-day{margin:4px 0 8px;font-size:14px}
+.legend{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}
+.legend .appt{font-size:12px;padding:3px 8px;text-decoration:none}
+.daywrap,.d-t .daywrap{display:grid;grid-template-columns:152px minmax(0,1fr);gap:12px;align-items:start}
+.d-m .daywrap{grid-template-columns:100px minmax(0,1fr);gap:6px}
+.datecol{display:grid;grid-template-columns:1fr 1fr;gap:4px;align-content:start;overflow:visible}
+.datecol>div{display:flex;flex-direction:column;gap:4px}
+.datecol button{position:relative;padding:0;white-space:nowrap}
+.datecol button.sun{color:#B24C4A}.datecol button.sat{color:#3F6390}
+.datecol button.today{border-color:var(--gold);border-width:2px}
+.datecol button.on{background:var(--gold);border-color:var(--gold);color:var(--ink);font-weight:700}
+.datecol i{position:absolute;top:-3px;right:-2px;background:var(--green);color:#fff;border-radius:99px;font-style:normal;font-size:10px;min-width:15px;line-height:15px}
+.day-table{border:1px solid var(--line);border-top:0;border-radius:10px;overflow:hidden}
+.day-table .tt{grid-template-columns:96px minmax(0,1fr);min-height:44px}
+.day-table .tt>span{justify-content:flex-end;padding-right:10px;white-space:nowrap}
+.day-table .tt.am>span{background:#F4E3DC}
+.day-table .tt.pm>span{background:#DDE7EA}
+.day-table .tt.th>span,.day-table .tt.th>div{background:var(--gold-soft);justify-content:center;font-weight:700;color:var(--ink)}
+.day-table .tt.th{min-height:36px}
+.d-m .day-table .tt{grid-template-columns:72px minmax(0,1fr)}
+.d-m .day-table .tt>span{font-size:11px;padding-right:6px}
+.appt,.appt.undefined{background:#CFE6F0;border-color:#A9CFDF;color:#1D4456}
+.appt.진행{background:#F3D3E0;border-color:#E2AFC4;color:#6B2342}
+.appt.완료{background:#CDDFB4;border-color:#A9C585;color:#2F4A14}
+.appt.노쇼{background:#E8A06A;border-color:#D5864C;color:#3A1D05;text-decoration:none}
+.appt.취소{background:#2B2B2B;border-color:#2B2B2B;color:#fff;text-decoration:line-through}
+.legend .appt.취소{text-decoration:none}
 
-    /* 고객 상세 */
-    .detail-grid { display: grid; grid-template-columns: 380px 1fr; gap: 0; }
-    @media (max-width: 900px) { .detail-grid { grid-template-columns: 1fr; } }
-    .profile-box { padding: 20px 18px 14px; display: flex; align-items: center; gap: 16px; }
-    .avatar { width: 68px; height: 68px; border-radius: 50%; background: #e3e6ea; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 32px; flex-shrink: 0; }
-    .cust-name { font-size: 19px; font-weight: 700; }
-    .cust-phone { margin-top: 6px; font-size: 16px; color: #2b2f36; display: flex; align-items: center; gap: 8px; }
-    .cust-phone a { color: var(--teal); text-decoration: none; }
-    .actions-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; padding: 6px 18px 18px; }
-    .actions-3 button { padding: 12px 8px; border-radius: 8px; border: none; font-weight: 700; font-size: 15px; cursor: pointer; }
-    .section-hdr { padding: 14px 18px 10px; display: flex; justify-content: space-between; align-items: center; border-top: 8px solid var(--bg); }
-    .section-title { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 6px; }
-    .pill-outline { border: 1.5px solid var(--teal); color: var(--teal); background: #fff; border-radius: 999px; padding: 5px 12px; font-size: 13px; font-weight: 700; cursor: pointer; }
-    .visit-card { margin: 0 18px 16px; border: 1.5px solid var(--teal); border-radius: 10px; padding: 14px; }
-    .visit-row { display: flex; justify-content: space-between; align-items: baseline; margin-top: 6px; }
-    .wallet-area { background: var(--bg); padding: 14px 18px; display: grid; gap: 10px; }
-    .wallet-bar { background: #fff; border-radius: 999px; padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
-    .wallet-bar .val { color: var(--pink); font-weight: 700; }
-    .meta-list { padding: 8px 22px 28px; border-left: 1px solid var(--line); }
-    @media (max-width: 900px) { .meta-list { border-left: none; padding: 8px 18px 28px; } }
-    .meta-row { display: flex; justify-content: space-between; align-items: flex-start; padding: 14px 0; border-bottom: 1px solid var(--line); gap: 16px; }
-    .meta-label { color: var(--muted); font-size: 14px; flex-shrink: 0; }
-    .meta-val { text-align: right; font-size: 15px; font-weight: 600; white-space: pre-line; }
-    .pass-chip { display:flex; justify-content:space-between; align-items:center; gap:8px; background:#f8fafc; border:1px solid var(--line); border-radius:10px; padding:8px 12px; margin-top:6px; font-size:13px; }
-    .photos { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-    .photo-wrap { position: relative; }
-    .photo-wrap img { width: 96px; height: 96px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); cursor: pointer; }
-    .photo-del { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%; border: none; background: rgba(0,0,0,0.65); color: #fff; font-size: 12px; cursor: pointer; }
-    .consent-item { background: #f9fafb; border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-top: 8px; }
-    .form-box { background: #f9fafb; border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-top: 8px; }
-    .check-row { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; margin-bottom: 8px; }
-    .check-row input { width: auto; margin-top: 2px; }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-
-    /* 플로팅 고객등록 */
-    .fab { position: fixed; right: 24px; bottom: calc(24px + var(--safe-bottom)); z-index: 25; background: var(--teal); color: #fff; border: none; border-radius: 999px; padding: 12px 18px; font-weight: 800; font-size: 14px; box-shadow: 0 4px 14px rgba(23,178,166,0.35); cursor: pointer; }
-    @media (max-width: 900px) { .fab { right: 16px; bottom: calc(78px + var(--safe-bottom)); } }
-
-    /* 하단 탭: 모바일/태블릿 전용 (PC에서는 숨김) */
-    .bottom-nav { display: none; }
-    @media (max-width: 900px) {
-      .bottom-nav {
-        position: fixed;
-        bottom: 0;
-        left: 0;
-        width: 100%;
-        height: calc(64px + var(--safe-bottom));
-        padding-bottom: var(--safe-bottom);
-        background: #fff;
-        border-top: 1px solid var(--line);
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        z-index: 30;
-      }
-    }
-    .nav-btn { border: none; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 12px; font-weight: 700; color: var(--muted); cursor: pointer; }
-    .nav-btn.active { color: var(--teal); }
-    .nav-btn span { font-size: 20px; }
-
-    /* 모달 */
-    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: none; align-items: center; justify-content: center; padding: calc(16px + var(--safe-top)) 16px calc(16px + var(--safe-bottom)); z-index: 60; }
-    .modal-box { width: 100%; max-width: 540px; max-height: 90vh; overflow-y: auto; background: #fff; border-radius: 16px; padding: 18px; }
-    .field { margin-bottom: 10px; }
-    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-    canvas.sig { width: 100%; height: 105px; border: 1px solid #dce1e7; border-radius: 10px; touch-action: none; background: #fff; }
-
-    /* Goodnotes형 큰 화면 커스텀 차트 에디터 */
-    .fs-editor { position: fixed; inset: 0; background: #1c1f24; z-index: 100; display: none; flex-direction: column; }
-    .fs-bar { background: #fff; padding: calc(10px + var(--safe-top)) 14px 10px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--line); }
-    .fs-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-    .fs-body { flex: 1; overflow: auto; display: flex; align-items: flex-start; justify-content: center; padding: 14px 14px calc(14px + var(--safe-bottom)); }
-    .fs-stage { position: relative; max-width: 100%; background: #fff; box-shadow: 0 8px 30px rgba(0,0,0,0.35); }
-    .fs-stage img { display: block; max-width: 100%; height: auto; }
-    .fs-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
-  </style>
+.fs-bar .dot{width:34px;height:34px;border-radius:99px;border:2px solid var(--line);padding:0}
+</style>
 </head>
 <body>
-  <div class="app">
-    <!-- 1. 홈 -->
-    <div id="homeView">
-      <header>
-        <div style="display:flex; align-items:center; gap:12px;">
-          <div style="font-weight:800; color:var(--teal); font-size:18px;">OΛ</div>
-          <div class="header-title">끌레르뷰티</div>
-        </div>
-        <nav class="desktop-nav">
-          <button type="button" class="active" onclick="switchTab('home')">홈</button>
-          <button type="button" onclick="switchTab('booking')">예약</button>
-          <button type="button" onclick="switchTab('customers')">고객</button>
-          <button type="button" onclick="switchTab('sales')">매출</button>
-        </nav>
-        <button type="button" class="icon-btn" onclick="location.reload()">↻</button>
-      </header>
+<aside class="side" id="side" aria-label="주 메뉴"></aside>
+<div id="main"><header class="top" id="top"></header><main id="view"></main></div>
+<nav class="tabs" id="bottom" aria-label="하단 메뉴"></nav>
 
-      <div class="welcome-card">
-        <div>
-          <div class="welcome-name">끌레르뷰티</div>
-          <span id="syncBadge" class="badge">연결 중...</span>
-        </div>
-        <div style="font-size:15px; font-weight:700; color:var(--teal);">💌 <span id="homeCustBadge">0</span></div>
-      </div>
+<div class="modal" id="modal" hidden><div class="box" id="modalBox" role="dialog" aria-modal="true"></div></div>
+<div class="modal" id="preview" hidden data-act="closePreview"><img id="previewImg" alt="확대 사진"></div>
 
-      <div class="menu-grid">
-        <button type="button" class="menu-item" onclick="switchTab('booking')"><div class="menu-icon" style="color:var(--blue); border-color:#d2e8fa;">📅</div>예약</button>
-        <button type="button" class="menu-item" onclick="switchTab('customers')"><div class="menu-icon" style="color:var(--pink); border-color:#f9d5df;">👥</div>고객</button>
-        <button type="button" class="menu-item" onclick="switchTab('sales')"><div class="menu-icon" style="color:var(--gold); border-color:#f5e6c4;">₩</div>매출</button>
-        <button type="button" class="menu-item" onclick="openSettingsModal()"><div class="menu-icon" style="color:#777; border-color:#e2e4e8;">⚙️</div>백업/설정</button>
-      </div>
-
-      <div class="quick-pair">
-        <button type="button" class="pill-btn-pink" onclick="openNewCustomerModal()">👤+ 고객등록</button>
-        <button type="button" class="pill-btn-blue" onclick="switchTab('customers')">🔍 고객조회</button>
-      </div>
-
-      <div class="section-divider"></div>
-      <div class="home-split">
-        <div class="today-box">
-          <div class="today-hdr">
-            <div class="today-title"><span style="color:var(--pink);">▣</span> 오늘 방문예정 고객 (<span id="todayCount">0</span>명)</div>
-            <button type="button" class="link-btn" onclick="openDaySchedule(todayStr())">더보기 +</button>
-          </div>
-          <div id="todayList" class="muted">오늘 예정된 예약이 없습니다.</div>
-        </div>
-
-        <div class="today-box">
-          <div class="today-hdr">
-            <div class="today-title"><span style="color:var(--gold);">▣</span> 선불권 만료예정 (30일 이내)</div>
-            <button type="button" class="link-btn" onclick="openExpiringModal()">더보기 +</button>
-          </div>
-          <div class="exp-grid">
-            <div class="exp-item">정액금 <strong id="expBalanceCnt">0</strong>건</div>
-            <div class="exp-item">횟수권 <strong id="expPassCnt">0</strong>건</div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 2. 예약 (월간 + 30분 일간) -->
-    <div id="bookingView" style="display:none;">
-      <header>
-        <button type="button" class="icon-btn" style="color:var(--text);" onclick="bookingBack()">←</button>
-        <div class="header-title">예약</div>
-        <div style="display:flex; gap:6px; align-items:center;">
-          <button type="button" class="btn btn-sm btn-teal" onclick="openQuickBookingModal(selectedDate, '10:00')">등록</button>
-          <button type="button" class="btn btn-sm" id="btnToggleMonth" onclick="toggleBookingMode()">월간</button>
-        </div>
-      </header>
-      <div class="pad">
-        <div id="bookingMonthPane">
-          <div class="cal-hdr">
-            <button type="button" class="icon-btn" onclick="shiftMonth(-1)">‹</button>
-            <div class="cal-title" id="calTitle">2026년 12월</div>
-            <button type="button" class="icon-btn" onclick="shiftMonth(1)">›</button>
-          </div>
-          <div class="cal-grid">
-            <div class="cal-dow sun">일</div><div class="cal-dow">월</div><div class="cal-dow">화</div><div class="cal-dow">수</div><div class="cal-dow">목</div><div class="cal-dow">금</div><div class="cal-dow sat">토</div>
-          </div>
-          <div class="cal-grid" id="calDays" style="margin-top:6px;"></div>
-          <div style="display:flex; justify-content:flex-end; margin-top:14px;">
-            <button type="button" class="btn btn-sm" onclick="toggleBookingList()">예약목록 보기</button>
-          </div>
-          <div id="bookingListWrap" style="display:none; margin-top:12px;"></div>
-        </div>
-
-        <div id="bookingDayPane" style="display:none;">
-          <div class="day-strip" id="dayStrip"></div>
-          <div id="dayTimetable" style="border:1px solid var(--line); border-radius:12px; overflow:hidden;"></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 3. 고객 -->
-    <div id="customersView" style="display:none;">
-      <header>
-        <button type="button" class="icon-btn" style="color:var(--text);" onclick="switchTab('home')">←</button>
-        <div class="header-title">고객 (<span id="custCount">0</span>명)</div>
-        <div style="display:flex; gap:8px; align-items:center;">
-          <button type="button" class="btn btn-sm" onclick="openSettingsModal()">엑셀 업로드</button>
-          <button type="button" class="link-btn" onclick="openNewCustomerModal()">등록</button>
-        </div>
-      </header>
-      <div class="pad">
-        <div class="top-bar">
-          <select id="custSort" onchange="renderCustomers()" style="max-width:200px;">
-            <option value="name">고객명 순</option>
-            <option value="recent">최근등록 순</option>
-          </select>
-          <input id="searchInput" placeholder="이름(초성), 전화번호 검색" oninput="renderCustomers()" />
-        </div>
-        <div id="customerList">불러오는 중...</div>
-      </div>
-      <button type="button" class="fab" onclick="openNewCustomerModal()">+ 고객등록</button>
-    </div>
-
-    <!-- 4. 매출 -->
-    <div id="salesView" style="display:none;">
-      <header>
-        <button type="button" class="icon-btn" style="color:var(--text);" onclick="switchTab('home')">←</button>
-        <div class="header-title" id="salesDateHdr">매출</div>
-        <button type="button" class="link-btn" style="color:var(--blue);" onclick="openQuickSaleModal()">매출등록</button>
-      </header>
-      <div class="pad sales-layout">
-        <div>
-          <div class="seg-tabs">
-            <button type="button" class="seg-tab active" onclick="setSalesSubTab(this, '매출')">매출</button>
-            <button type="button" class="seg-tab" onclick="setSalesSubTab(this, '장부')">장부</button>
-            <button type="button" class="seg-tab" onclick="setSalesSubTab(this, '통계')">통계</button>
-          </div>
-          <div class="quick-period">
-            <button type="button" class="qp-btn active" id="qpToday" onclick="setSalesRange('today')">오늘</button>
-            <button type="button" class="qp-btn" id="qpThisMonth" onclick="setSalesRange('thisMonth')">당월</button>
-            <button type="button" class="qp-btn" id="qpPrevMonth" onclick="setSalesRange('prevMonth')">전월</button>
-          </div>
-          <div class="grid-2">
-            <input id="salesStart" type="date" onchange="clearQuickPeriodActive(); renderSales()" />
-            <input id="salesEnd" type="date" onchange="clearQuickPeriodActive(); renderSales()" />
-          </div>
-          <div class="chk-row">
-            <label><input type="checkbox" class="s-type" value="시술" checked onchange="renderSales()" /> 시술</label>
-            <label><input type="checkbox" class="s-type" value="제품" checked onchange="renderSales()" /> 제품</label>
-            <label><input type="checkbox" class="s-type" value="정액권" checked onchange="renderSales()" /> 정액권</label>
-            <label><input type="checkbox" class="s-type" value="횟수권" checked onchange="renderSales()" /> 횟수권</label>
-          </div>
-          <div class="pay-table">
-            <div class="pay-row"><span>현금</span><span id="sumCash">0</span></div>
-            <div class="pay-row"><span>카드</span><span id="sumCard">0</span></div>
-            <div class="pay-row"><span>계좌이체</span><span id="sumTransfer">0</span></div>
-            <div class="pay-row"><span>네이버페이</span><span id="sumNpay">0</span></div>
-            <div class="pay-row total"><span>실 매출액</span><span id="sumTotal">0</span></div>
-          </div>
-        </div>
-        <div id="salesList"></div>
-      </div>
-    </div>
-
-    <!-- 5. 고객 상세 -->
-    <div id="detailView" style="display:none;">
-      <header>
-        <button type="button" class="icon-btn" style="color:var(--text);" onclick="backFromDetail()">←</button>
-        <div class="header-title">고객정보</div>
-        <button type="button" class="link-btn" onclick="openEditModal()">정보수정</button>
-      </header>
-
-      <div class="detail-grid">
-        <div>
-          <div class="profile-box">
-            <div class="avatar">👤</div>
-            <div>
-              <div class="cust-name"><span id="dName">-</span> <span id="dGender" style="color:var(--pink);">♀</span></div>
-              <div class="cust-phone"><span id="dPhone">-</span> <a id="dTelLink" href="tel:">📞</a></div>
-            </div>
-          </div>
-
-          <div class="actions-3">
-            <button type="button" class="btn-gray" onclick="openCustomChartPicker()">차트/양식</button>
-            <button type="button" class="btn-teal" onclick="openVisitModal('예약')">예약</button>
-            <button type="button" class="btn-teal" onclick="openVisitModal('매출')">매출입력</button>
-          </div>
-
-          <div class="section-hdr">
-            <div class="section-title"><span style="color:var(--pink);">▣</span> 최근 방문내역</div>
-            <button type="button" class="pill-outline" onclick="openHistoryModal()">내역보기 🔍</button>
-          </div>
-          <div id="latestVisitBox" class="visit-card">
-            <div class="muted">아직 방문/매출 내역이 없습니다.</div>
-          </div>
-
-          <div class="section-hdr" style="border-top:none; padding-top:4px;">
-            <div class="section-title">🗒️ 상세정보</div>
-          </div>
-          <div class="wallet-area">
-            <div class="wallet-bar"><span>포인트</span><span id="dPoints" class="val">0</span></div>
-            <div class="wallet-bar"><span>정액금</span><span id="dBalance" class="val">0</span></div>
-            <div class="wallet-bar"><span>예약금</span><span id="dDeposit" class="val">0</span></div>
-            <div class="wallet-bar"><span>횟수권</span><span id="dPass" class="muted">미사용</span></div>
-          </div>
-        </div>
-
-        <div class="meta-list">
-          <div class="meta-row" style="display:block;">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <span class="meta-label">보유 횟수권 (등록·차감)</span>
-              <button type="button" class="pill-outline" onclick="openPassAddModal()">+ 횟수권 등록</button>
-            </div>
-            <div id="dPassList" style="margin-top:6px;"></div>
-          </div>
-
-          <div class="meta-row"><span class="meta-label">정액금/횟수권 만료일</span><span id="dExpire" class="meta-val">-</span></div>
-          <div class="meta-row"><span class="meta-label">고객메모</span><span id="dMemo" class="meta-val">-</span></div>
-          <div class="meta-row"><span class="meta-label">최근예약일</span><span id="dNextBooking" class="meta-val">-</span></div>
-          <div class="meta-row"><span class="meta-label">최근방문일</span><span id="dLastVisit" class="meta-val">-</span></div>
-          <div class="meta-row"><span class="meta-label">총매출</span><span id="dTotalSales" class="meta-val">0</span></div>
-
-          <div class="meta-row" style="display:block;">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <span class="meta-label">시술사진</span>
-              <label class="pill-outline" style="margin:0;">
-                + 사진등록
-                <input id="quickPhotoInput" type="file" accept="image/*" multiple style="display:none;" onchange="uploadQuickPhotos(this.files)" />
-              </label>
-            </div>
-            <div id="dPhotos" class="photos"></div>
-          </div>
-
-          <div class="meta-row" style="display:block;">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <span class="meta-label">내 차트 / 이미지 동의서</span>
-              <label class="pill-outline" style="margin:0;">
-                + 양식 올리기
-                <input id="customChartInput" type="file" accept="image/*" style="display:none;" onchange="uploadCustomChart(this.files)" />
-              </label>
-            </div>
-            <div class="muted" style="margin-top:4px;">눌러서 큰 화면에서 바로 펜·형광펜·텍스트·되돌리기로 수정할 수 있습니다.</div>
-            <div id="dCustomCharts" class="photos"></div>
-          </div>
-
-          <div class="meta-row" style="display:block; border-bottom:none;">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <span class="meta-label">법정 동의서 · 기록지 · 확인서 (4종)</span>
-              <button type="button" class="pill-outline" onclick="openConsentModal()">+ 서식 작성</button>
-            </div>
-            <div id="dConsentList"></div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 하단 탭 (모바일·태블릿 전용) -->
-    <nav class="bottom-nav">
-      <button type="button" id="nav-home" class="nav-btn active" onclick="switchTab('home')"><span>🏠</span>홈</button>
-      <button type="button" id="nav-booking" class="nav-btn" onclick="switchTab('booking')"><span>📅</span>예약</button>
-      <button type="button" id="nav-customers" class="nav-btn" onclick="switchTab('customers')"><span>👥</span>고객</button>
-      <button type="button" id="nav-sales" class="nav-btn" onclick="switchTab('sales')"><span>₩</span>매출</button>
-    </nav>
-  </div>
-
-  <!-- 백업 / 설정 / 엑셀 업로드 모달 -->
-  <div id="settingsModal" class="modal-bg" onclick="if(event.target===this) closeSettingsModal()">
-    <div class="modal-box">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-        <h3 style="margin:0;">백업 / 설정 / 엑셀 업로드</h3>
-        <button type="button" class="btn btn-sm" onclick="closeSettingsModal()">닫기</button>
-      </div>
-
-      <div class="form-box">
-        <div style="font-weight:800; font-size:15px; margin-bottom:6px; color:var(--teal);">📊 고객 엑셀 일괄 불러오기 (.xlsx / .csv)</div>
-        <div class="muted" style="margin-bottom:10px;">
-          첫 줄에 <strong>고객명(이름), 연락처(전화번호), 메모(특이사항), 포인트, 정액금, 예약금, 횟수권</strong> 등의 열 제목이 있으면 자동으로 맞춰서 등록합니다.<br/>
-          ※ 같은 이름+연락처가 이미 있으면 중복 등록하지 않고 건너뜁니다.
-        </div>
-        <label class="btn btn-teal" style="display:inline-block; text-align:center;">
-          엑셀 파일 선택해서 불러오기
-          <input id="excelImportInput" type="file" accept=".xlsx,.xls,.csv" style="display:none;" onchange="importExcelCustomers(this.files)" />
-        </label>
-        <div id="excelImportStatus" class="muted" style="margin-top:8px;"></div>
-      </div>
-
-      <div class="form-box" style="margin-top:12px;">
-        <div style="font-weight:800; font-size:15px; margin-bottom:6px;">💾 JSON 백업 / 복원</div>
-        <div style="display:flex; flex-wrap:wrap; gap:8px;">
-          <button type="button" class="btn" onclick="exportBackup()">JSON 백업 다운로드</button>
-          <label class="btn" style="margin:0;">
-            JSON 백업 복원
-            <input id="jsonRestoreInput" type="file" accept=".json" style="display:none;" onchange="restoreJsonBackup(this.files)" />
-          </label>
-        </div>
-      </div>
+<div class="fs" id="fsEditor" hidden>
+  <div class="fs-bar">
+    <button type="button" class="btn sm" data-act="fsClose">닫기</button>
+    <div class="row">
+      <button type="button" class="btn sm" data-act="tool" data-tool="pen">펜</button>
+      <button type="button" class="btn sm" data-act="tool" data-tool="hi">형광펜</button>
+      <button type="button" class="btn sm" data-act="tool" data-tool="erase">지우개</button>
+      <button type="button" class="btn sm" data-act="fsText">텍스트</button>
+      <button type="button" class="btn sm" data-act="fsUndo">되돌리기</button>
+      <button type="button" class="btn sm" data-act="penSize" data-w="0.0018">가늘게</button><button type="button" class="btn sm pri" data-act="penSize" data-w="0.0028">보통</button><button type="button" class="btn sm" data-act="penSize" data-w="0.0048">굵게</button><button type="button" class="dot" data-act="penColor" data-c="#111111" style="background:#111111" aria-label="검정"></button><button type="button" class="dot" data-act="penColor" data-c="#d32f2f" style="background:#d32f2f" aria-label="빨강"></button><button type="button" class="dot" data-act="penColor" data-c="#1565c0" style="background:#1565c0" aria-label="파랑"></button><input id="fsColor" type="color" value="#111111" aria-label="펜 색" style="width:44px;min-height:34px;padding:2px">
+      <label class="btn sm">양식교체<input id="fsBgInput" type="file" accept="image/*"></label>
+      <button type="button" class="btn sm gold" data-act="fsSave">저장</button>
     </div>
   </div>
+  <div class="fs-body"><div class="stage"><img id="fsBgImg" alt="차트 양식"><canvas id="fsCanvas"></canvas></div></div>
+</div>
 
-  <!-- Goodnotes형 큰 화면 커스텀 차트 에디터 -->
-  <div id="fsEditor" class="fs-editor">
-    <div class="fs-bar">
-      <button type="button" class="btn btn-sm" onclick="closeFsEditor()">닫기</button>
-      <div class="fs-tools">
-        <button type="button" class="btn btn-sm btn-teal" id="fsPenBtn" onclick="setFsTool('pen')">펜</button>
-        <button type="button" class="btn btn-sm" id="fsHiBtn" onclick="setFsTool('hi')">형광펜</button>
-        <button type="button" class="btn btn-sm" id="fsEraseBtn" onclick="setFsTool('erase')">지우개</button>
-        <button type="button" class="btn btn-sm" onclick="addFsText()">텍스트</button>
-        <button type="button" class="btn btn-sm" onclick="undoFs()">되돌리기</button>
-        <input id="fsColor" type="color" value="#1e293b" style="width:32px; height:30px; padding:0; border:none;" />
-        <label class="btn btn-sm" style="margin:0;">양식교체<input type="file" accept="image/*" style="display:none;" onchange="replaceFsBg(this.files)" /></label>
-        <button type="button" class="btn btn-sm btn-teal" onclick="saveFsEditor()">저장</button>
-      </div>
-    </div>
-    <div class="fs-body">
-      <div class="fs-stage">
-        <img id="fsBgImg" alt="차트 양식" />
-        <canvas id="fsCanvas"></canvas>
-      </div>
-    </div>
-  </div>
+<input id="quickPhotoInput" type="file" accept="image/*" multiple hidden>
+<input id="customChartInput" type="file" accept="image/*" hidden>
+<div id="login" hidden><div class="box" id="loginBox" style="max-width:380px"></div></div>
+<div id="banner" hidden role="alert"><span id="bannerText"></span><button type="button" class="btn sm" data-act="dismiss">확인</button></div>
 
-  <!-- 횟수권 등록 모달 -->
-  <div id="passModal" class="modal-bg" onclick="if(event.target===this) closePassModal()">
-    <div class="modal-box">
-      <h3 style="margin-top:0;">횟수권 등록</h3>
-      <div class="field"><label>횟수권 이름</label><input id="pName" placeholder="예: 속눈썹펌 3회권 / 레이저토닝 5회권" /></div>
-      <div class="grid-2">
-        <div class="field"><label>총 횟수</label><input id="pTotal" type="number" min="1" value="3" /></div>
-        <div class="field"><label>만료일 (선택)</label><input id="pExpire" type="date" /></div>
-      </div>
-      <div style="display:flex; justify-content:flex-end; gap:8px;">
-        <button type="button" class="btn" onclick="closePassModal()">취소</button>
-        <button type="button" class="btn btn-teal" onclick="savePass()">저장</button>
-      </div>
-    </div>
-  </div>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, setDoc, updateDoc, deleteDoc, getDocs, doc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 
-  <!-- 고객 등록/수정 모달 -->
-  <div id="customerModal" class="modal-bg" onclick="if(event.target===this) closeCustomerModal()">
-    <div class="modal-box">
-      <h3 id="cModalTitle" style="margin-top:0;">신규 고객 등록</h3>
-      <div class="field"><label>고객명</label><input id="cName" /></div>
-      <div class="grid-2">
-        <div class="field"><label>성별</label><select id="cGender"><option value="♀">여성 (♀)</option><option value="♂">남성 (♂)</option></select></div>
-        <div class="field"><label>연락처</label><input id="cPhone" placeholder="010-0000-0000" /></div>
-      </div>
-      <div class="grid-2">
-        <div class="field"><label>포인트</label><input id="cPoints" type="number" value="0" /></div>
-        <div class="field"><label>정액금</label><input id="cBalance" type="number" value="0" /></div>
-        <div class="field"><label>예약금</label><input id="cDeposit" type="number" value="0" /></div>
-        <div class="field"><label>횟수권 메모</label><input id="cPass" placeholder="예: 5회권 2회 남음" /></div>
-        <div class="field"><label>정액금 만료일</label><input id="cBalanceExpire" type="date" /></div>
-        <div class="field"><label>횟수권 만료일</label><input id="cPassExpire" type="date" /></div>
-      </div>
-      <div class="field"><label>고객메모</label><textarea id="cMemo" rows="3" placeholder="예: 속눈썹펌 / 특이사항"></textarea></div>
-      <div class="field"><label>시술사진 추가</label><input id="cPhotos" type="file" accept="image/*" multiple /></div>
-      <div style="display:flex; justify-content:space-between; gap:8px;">
-        <button type="button" id="deleteCustBtn" class="btn btn-danger" style="display:none;" onclick="deleteCustomer()">삭제</button>
-        <div style="display:flex; gap:8px; margin-left:auto;">
-          <button type="button" class="btn" onclick="closeCustomerModal()">취소</button>
-          <button type="button" class="btn btn-teal" onclick="saveCustomerModal()">저장</button>
-        </div>
-      </div>
-    </div>
-  </div>
+/* ───────── 기본 도구 ───────── */
+const $ = (s, r = document) => r.querySelector(s);
+const byId = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+const fmtDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const todayStr = () => fmtDate(new Date());
+const addDays = (s, n) => { const d = new Date(s + "T00:00:00"); d.setDate(d.getDate() + n); return fmtDate(d); };
+const daysFromToday = (s) => Math.round((new Date(s + "T00:00:00") - new Date(todayStr() + "T00:00:00")) / 86400000);
+const num = (v) => Number(v || 0).toLocaleString("ko-KR");
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const DOW = ["일","월","화","수","목","금","토"];
+const DEDUCT = ["정액금차감", "횟수권차감"];
+const PAYS = ["현금","카드","계좌이체","네이버페이"];
+const CATS = ["시술","제품","정액권","횟수권"];
+const SLOTS_30 = [];
+for (let h = 9; h <= 21; h++) { SLOTS_30.push(`${String(h).padStart(2, "0")}:00`); if (h < 21) SLOTS_30.push(`${String(h).padStart(2, "0")}:30`); }
 
-  <!-- 예약/매출 입력 모달 -->
-  <div id="visitModal" class="modal-bg" onclick="if(event.target===this) closeVisitModal()">
-    <div class="modal-box">
-      <h3 id="vModalTitle" style="margin-top:0;">매출입력</h3>
-      <div class="field" id="vCustPickWrap" style="display:none;">
-        <label>고객 선택</label>
-        <select id="vCustPick" onchange="syncVisitPassOptions()"></select>
-      </div>
-      <div class="grid-2">
-        <div class="field"><label>날짜</label><input id="vDate" type="date" /></div>
-        <div class="field"><label>시간</label><select id="vTime"></select></div>
-        <div class="field"><label>구분</label><select id="vCat"><option>시술</option><option>제품</option><option>정액권</option><option>횟수권</option></select></div>
-        <div class="field"><label>결제수단</label><select id="vPay" onchange="syncVisitPassOptions()"><option>현금</option><option>카드</option><option>계좌이체</option><option>네이버페이</option><option>정액금차감</option><option>횟수권차감</option></select></div>
-      </div>
-      <div class="field" id="vPassPickWrap" style="display:none;">
-        <label>차감할 횟수권 선택 (-1회)</label>
-        <select id="vPassPick"></select>
-      </div>
-      <div class="grid-2">
-        <div class="field"><label>시술명</label><input id="vService" placeholder="예: 노글루뷰러펌 / 특수모" /></div>
-        <div class="field"><label>금액(원)</label><input id="vAmount" type="number" placeholder="60000" /></div>
-      </div>
-      <div class="form-box">
-        <div style="font-size:13px; font-weight:700; margin-bottom:8px; color:var(--teal);">사용 재료 / 시술 상세 기록</div>
-        <div class="grid-2">
-          <div class="field"><label>롯드 (속눈썹펌)</label><input id="vRod" placeholder="예: U롯드 M, 물방울 L" /></div>
-          <div class="field"><label>연장래쉬 (컬·두께·길이)</label><input id="vLash" placeholder="예: C컬 0.15 9-10-11" /></div>
-          <div class="field"><label>색소 (반영구)</label><input id="vPigment" placeholder="예: 다크브라운+올리브" /></div>
-          <div class="field"><label>니들 / 팁</label><input id="vNeedle" placeholder="예: 1P 0.3mm, 3P" /></div>
-        </div>
-        <div class="field" style="margin-bottom:0;"><label>시술 내용 / 펌제·글루·특이사항</label><textarea id="vNote" rows="2"></textarea></div>
-      </div>
-      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
-        <button type="button" class="btn" onclick="closeVisitModal()">취소</button>
-        <button type="button" class="btn btn-teal" onclick="saveVisit()">저장</button>
-      </div>
-    </div>
-  </div>
+/* ───────── Firebase (기존 프로젝트·컬렉션 그대로) ───────── */
+const firebaseConfig = {
+  apiKey: "AIzaSyB0u4xZVWQFNTRhhPHKGFBJcjqrJPkFG7w",
+  authDomain: "glowlog-f85e6.firebaseapp.com",
+  projectId: "glowlog-f85e6",
+  storageBucket: "glowlog-f85e6.firebasestorage.app",
+  messagingSenderId: "254143317887",
+  appId: "1:254143317887:web:2553c11e1d78adf237bc4a",
+  measurementId: "G-5JE4EZEBC7"
+};
+const CACHE = "glowlog_local_cache";
+const AUTH_FLAG = "clair_auth_required";
+const UNSYNCED = "clair_unsynced_local";
+const lsGet = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
+const lsDel = (k) => { try { localStorage.removeItem(k); } catch (_) {} };
 
-  <!-- 법정 동의서 4종 모달 -->
-  <div id="consentModal" class="modal-bg" onclick="if(event.target===this) closeConsentModal()">
-    <div class="modal-box">
-      <h3 style="margin-top:0;">동의서 · 기록지 · 확인서 작성</h3>
-      <div class="field">
-        <label>서식 선택</label>
-        <select id="formType" onchange="switchFormFields()">
-          <option value="제1호 문신행위 동의서">서식 제1호 · 문신행위 동의서</option>
-          <option value="제2호 문신행위 기록지">서식 제2호 · 문신행위 기록지</option>
-          <option value="제3호 미성년자 문신행위 동의서">서식 제3호 · 미성년자 문신행위 동의서</option>
-          <option value="제4호 이용자 건강상태 확인서">서식 제4호 · 이용자 건강상태 확인서</option>
-        </select>
-      </div>
-      <div id="form1Box" class="form-box">
-        <div class="grid-2">
-          <div class="field"><label>생년월일</label><input id="f1Birth" placeholder="YYYY-MM-DD" /></div>
-          <div class="field"><label>시술부위</label><input id="f1Area" placeholder="예: 눈썹, 입술" /></div>
-        </div>
-        <label class="check-row"><input id="f1c1" type="checkbox" /> 문신행위 방법·과정 설명을 들었습니다.</label>
-        <label class="check-row"><input id="f1c2" type="checkbox" /> 부작용·후유증·사후관리 설명을 들었습니다.</label>
-        <label class="check-row"><input id="f1c3" type="checkbox" /> 전후 유의사항 설명을 들었습니다.</label>
-        <label class="check-row"><input id="f1c4" type="checkbox" /> 자발적 의사에 따른 시술에 동의합니다.</label>
-        <label class="check-row"><input id="f1c5" type="checkbox" /> 개인정보 수집·이용 및 보관에 동의합니다.</label>
-      </div>
-      <div id="form2Box" class="form-box" style="display:none;">
-        <div class="grid-2">
-          <div class="field"><label>상호</label><input id="f2Shop" value="끌레르뷰티" /></div>
-          <div class="field"><label>시술일·부위</label><input id="f2DateArea" /></div>
-          <div class="field"><label>바늘 정보</label><input id="f2Needle" /></div>
-          <div class="field"><label>염료 정보</label><input id="f2Dye" /></div>
-        </div>
-      </div>
-      <div id="form3Box" class="form-box" style="display:none;">
-        <div class="grid-2">
-          <div class="field"><label>보호자 성명</label><input id="f3GuardName" /></div>
-          <div class="field"><label>보호자 연락처/관계</label><input id="f3GuardRel" /></div>
-        </div>
-        <label class="check-row"><input id="f3c1" type="checkbox" /> 신분증 및 가족관계증명서 확인</label>
-      </div>
-      <div id="form4Box" class="form-box" style="display:none;">
-        <div class="field"><label>질환/알레르기 여부</label><input id="f4Allergy" placeholder="해당없음 / 금속 등" /></div>
-        <label class="check-row"><input id="f4c1" type="checkbox" /> 알레르기 및 이상반응 이력 확인</label>
-        <label class="check-row"><input id="f4c2" type="checkbox" /> 감염병·복용약물·음주 여부 확인</label>
-      </div>
-      <div class="field" style="margin-top:10px;">
-        <label>이용자/보호자 서명</label>
-        <canvas id="sigUser" class="sig" width="440" height="105"></canvas>
-        <button type="button" class="btn btn-sm" style="margin-top:4px;" onclick="clearSigUser()">서명 지우기</button>
-      </div>
-      <div style="display:flex; justify-content:flex-end; gap:8px;">
-        <button type="button" class="btn" onclick="closeConsentModal()">취소</button>
-        <button type="button" class="btn btn-teal" onclick="saveConsentForm()">서식 저장</button>
-      </div>
-    </div>
-  </div>
+let db = null, auth = null, customersCol = null;
+try {
+  const app = initializeApp(firebaseConfig);
+  try { db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }
+  catch (_) { db = getFirestore(app); }
+  customersCol = collection(db, "customers");
+  auth = getAuth(app);
+} catch (e) { console.error(e); }
 
-  <!-- 만료예정/전체내역/사진 모달 -->
-  <div id="expModal" class="modal-bg" onclick="if(event.target===this) this.style.display='none'">
-    <div class="modal-box">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <h3 style="margin:0;">선불권 만료예정 (30일 이내)</h3>
-        <button type="button" class="btn btn-sm" onclick="document.getElementById('expModal').style.display='none'">닫기</button>
-      </div>
-      <div id="expList" style="margin-top:12px;"></div>
-    </div>
-  </div>
+/* ───────── 상태 ───────── */
+let customers = [];
+let loaded = false;
+let currentId = null;
+let mediaCache = [], mediaFor = null, mediaUnsub = null, dataUnsub = null;
+const device = () => innerWidth >= 1200 ? "p" : innerWidth >= 768 ? "t" : "m";
+let dev = device();
+const S = {
+  route: dev === "p" ? "booking" : "home",
+  date: todayStr(),
+  month: todayStr().slice(0, 7),
+  bookMode: dev === "t" ? "day" : "month",
+  q: "", sort: "name", filter: "전체",
+  detailTab: "record",
+  salesTab: dev === "p" ? "통계" : "매출",
+  period: "thisMonth", start: "", end: "",
+  cats: new Set(CATS),
+  sync: "연결 중..."
+};
+const persist = () => lsSet(CACHE, JSON.stringify(customers));
 
-  <div id="historyModal" class="modal-bg" onclick="if(event.target===this) this.style.display='none'">
-    <div class="modal-box">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <h3 style="margin:0;">전체 방문/예약 내역</h3>
-        <button type="button" class="btn btn-sm" onclick="document.getElementById('historyModal').style.display='none'">닫기</button>
-      </div>
-      <div id="historyList" style="margin-top:12px;"></div>
-    </div>
-  </div>
-
-  <div id="photoPreviewModal" class="modal-bg" onclick="this.style.display='none'">
-    <img id="photoPreviewImg" alt="확대 사진" style="max-width:95vw; max-height:88vh; border-radius:12px; background:#fff;" />
-  </div>
-
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-    const byId = (id) => document.getElementById(id);
-    const esc = (s) => String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
-    window.todayStr = () => {
-      const d = new Date();
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    };
-    const fmtDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-
-    const SLOTS_30 = [];
-    for (let h = 9; h <= 21; h++) {
-      SLOTS_30.push(`${String(h).padStart(2, "0")}:00`);
-      if (h < 21) SLOTS_30.push(`${String(h).padStart(2, "0")}:30`);
+// 이전 버전에서 서버에 올라가지 못한 채 기기에만 남은 고객은 따로 보관
+function loadCache() {
+  try {
+    const cached = JSON.parse(lsGet(CACHE) || "[]");
+    if (!Array.isArray(cached)) return;
+    const local = cached.filter(c => String(c.id || "").startsWith("local_"));
+    if (local.length) {
+      const prev = JSON.parse(lsGet(UNSYNCED) || "[]");
+      const ids = new Set(prev.map(c => c.id));
+      lsSet(UNSYNCED, JSON.stringify([...prev, ...local.filter(c => !ids.has(c.id))]));
     }
-    byId("vTime").innerHTML = SLOTS_30.map(t => `<option value="${t}">${t}</option>`).join("");
+    if (cached.length) customers = cached;
+  } catch (_) {}
+}
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyB0u4xZVWQFNTRhhPHKGFBJcjqrJPkFG7w",
-      authDomain: "glowlog-f85e6.firebaseapp.com",
-      projectId: "glowlog-f85e6",
-      storageBucket: "glowlog-f85e6.firebasestorage.app",
-      messagingSenderId: "254143317887",
-      appId: "1:254143317887:web:2553c11e1d78adf237bc4a",
-      measurementId: "G-5JE4EZEBC7"
-    };
+/* ───────── 계산 ───────── */
+const getC = (id) => customers.find(x => x.id === id);
+const cur = () => getC(currentId);
+const isBooking = (v) => v.kind === "예약";
+const isActive = (v) => !["취소", "노쇼"].includes(v.status);
+const isSale = (v) => v.kind !== "예약";
+const realAmt = (v) => DEDUCT.includes(v.pay) ? 0 : Number(v.amount || 0);
+const allVisits = () => customers.flatMap(c => (c.visits || []).map((v, i) => ({ c, v, i })));
+const bookingsOn = (d) => allVisits().filter(x => isBooking(x.v) && x.v.date === d).sort((a, b) => (a.v.time || "").localeCompare(b.v.time || ""));
+const sales = () => allVisits().filter(x => isSale(x.v));
+const passText = (passes) => passes.map(p => `${p.name} ${p.remaining}/${p.total}회`).join(", ");
+const formatPassSummary = (c) => (c.passes || []).length ? passText(c.passes) : (c.passMemo || "미사용");
+function nextBookingOf(visits) {
+  const list = visits.filter(v => isBooking(v) && isActive(v)).map(v => `${v.date} ${v.time || ""}`).sort();
+  return list.find(s => s.slice(0, 10) >= todayStr()) || list[list.length - 1] || "";
+}
+const CHO = ["ㄱ","ㄲ","ㄴ","ㄷ","ㄸ","ㄹ","ㅁ","ㅂ","ㅃ","ㅅ","ㅆ","ㅇ","ㅈ","ㅉ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
+const toChosung = (str) => [...str].map(ch => { const c = ch.charCodeAt(0) - 0xAC00; return (c >= 0 && c <= 11171) ? CHO[Math.floor(c / 588)] : ch; }).join("");
+function matches(c, q) {
+  if (!q) return true;
+  const name = (c.name || "").toLowerCase(), digits = q.replace(/[^0-9]/g, "");
+  return name.includes(q) || toChosung(name).includes(q) || (c.phone || "").includes(q) ||
+    (digits && /^[0-9\s-]+$/.test(q) && (c.phone || "").replace(/[^0-9]/g, "").includes(digits));
+}
+function getExpiring() {
+  const out = [];
+  const push = (c, date, label) => { const d = daysFromToday(date); if (d >= 0 && d <= 30) out.push({ c, date, days: d, label }); };
+  customers.forEach(c => {
+    if (c.balanceExpire) push(c, c.balanceExpire, "정액금");
+    if (c.passExpire) push(c, c.passExpire, "횟수권");
+    (c.passes || []).forEach(p => { if (p.expire && p.remaining > 0) push(c, p.expire, `횟수권(${p.name})`); });
+  });
+  return out.sort((a, b) => a.days - b.days);
+}
+const hasPrepaid = (c) => Number(c.balance) > 0 || (c.passes || []).some(p => p.remaining > 0) || (!(c.passes || []).length && c.passMemo && c.passMemo !== "미사용");
+const FILTERS = {
+  "전체": () => true,
+  "오늘 방문": (c) => (c.visits || []).some(v => isBooking(v) && isActive(v) && v.date === todayStr()),
+  "선불권 보유": hasPrepaid,
+  "만료 임박": (c) => getExpiring().some(x => x.c.id === c.id),
+  "노쇼 이력": (c) => (c.visits || []).some(v => v.status === "노쇼")
+};
+function todos() {
+  const list = [];
+  allVisits().filter(x => isBooking(x.v) && (!x.v.status || x.v.status === "진행") && x.v.date < todayStr() && x.v.date >= addDays(todayStr(), -7))
+    .forEach(x => list.push({ id: x.c.id, text: `${x.c.name} ${x.v.date.slice(5)} 예약 결과 입력` }));
+  getExpiring().forEach(x => list.push({ id: x.c.id, text: `${x.c.name} ${x.label} 만료 D-${x.days}` }));
+  return list;
+}
 
-    let customers = [];
-    let currentId = null;
-    let activeTab = "home";
-    let bookingMode = "month";
-    let calYear = new Date().getFullYear();
-    let calMonth = new Date().getMonth();
-    let selectedDate = todayStr();
-    let editMode = false;
-    let visitKind = "매출";
-    let sigDirty = false;
-    let fsIdx = null, fsTool = "pen", fsDrawing = false, fsHistory = [];
+/* ───────── 저장 ───────── */
+function showError(msg) {
+  byId("bannerText").textContent = msg;
+  byId("banner").hidden = false;
+}
+const writeFailed = (e) => { console.error(e); showError(`저장하지 못했습니다 (${e?.code || e?.message || "알 수 없는 오류"}). 내용을 다시 확인해 주세요.`); };
+const docBytes = (obj) => new Blob([JSON.stringify(obj)]).size;
+const LIMIT = 1000000;
+function fits(obj) {
+  if (docBytes(obj) <= LIMIT) return true;
+  alert("이 고객의 저장 용량(1MB)을 넘어 저장할 수 없습니다.\n기존 사진·차트 중 필요 없는 것을 백업 후 정리해 주세요.");
+  return false;
+}
+// 화면은 즉시 갱신하고, 서버 반영은 뒤에서 처리 (느린 인터넷에서 중복 저장 방지)
+function updateCust(id, updates) {
+  const c = getC(id);
+  if (!c || !db) { showError("데이터베이스에 연결되지 않아 저장할 수 없습니다. 새로고침 해주세요."); return false; }
+  if (!fits({ ...c, ...updates })) return false;
+  updateDoc(doc(db, "customers", id), updates).catch(writeFailed);
+  Object.assign(c, updates); persist(); render();
+  return true;
+}
+function createCust(payload) {
+  const ref = doc(customersCol);
+  const done = setDoc(ref, { ...payload, createdAt: serverTimestamp() });
+  done.catch(writeFailed);
+  if (!getC(ref.id)) customers = [{ id: ref.id, ...payload }, ...customers];
+  persist();
+  return ref.id;
+}
 
-    const persist = () => localStorage.setItem("glowlog_local_cache", JSON.stringify(customers));
+/* 사진·차트는 고객 문서 1MB 제한을 피해 하위 컬렉션 customers/{id}/media 에 저장 */
+function watchMedia(cid) {
+  if (mediaFor === cid) return;
+  mediaUnsub?.(); mediaUnsub = null; mediaCache = []; mediaFor = cid;
+  if (!cid || !db) return;
+  mediaUnsub = onSnapshot(collection(db, "customers", cid, "media"), (snap) => {
+    mediaCache = snap.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    if (currentId === cid) renderDetailInto();
+  }, (e) => console.warn("media", e.code));
+}
+function addMedia(cid, item) {
+  if (!fits(item)) return null;
+  const ref = doc(collection(db, "customers", cid, "media"));
+  const done = setDoc(ref, item);
+  done.catch((e) => {
+    if (e.code !== "permission-denied") return writeFailed(e);
+    // 보안 규칙이 하위 컬렉션을 막으면 기존 방식(고객 문서 안)으로 저장
+    const c = getC(cid); if (!c) return writeFailed(e);
+    const { type, createdAt, ...rest } = item;
+    if (type === "photo") updateCust(cid, { photos: [...(c.photos || []), rest.data] });
+    else updateCust(cid, { customCharts: [rest, ...(c.customCharts || [])] });
+  });
+  return { id: ref.id, done };
+}
+
+/* ───────── 화면 틀 ───────── */
+const NAV_P = [["home","대시보드"],["booking","예약"],["customers","고객"],["sales","매출 · 통계"],["prepaid","선불권"],["settings","백업 · 설정"]];
+const NAV_T = [["home","홈"],["booking","예약"],["customers","고객"],["sales","매출"],["settings","설정"]];
+const NAV_M = [["home","홈"],["booking","예약"],["customers","고객"],["menu","전체"]];
+function renderShell() {
+  document.body.className = "d-" + dev;
+  const brand = dev === "t" ? `<div class="brand">CB</div>` : `<div class="brand">끌레르뷰티<small>CLAIR BEAUTY</small></div>`;
+  byId("side").innerHTML = brand + (dev === "p" ? NAV_P : NAV_T).map(([k, n]) => `<button type="button" data-act="nav" data-to="${k}">${n}</button>`).join("") + `<div class="foot" id="syncSide"></div>`;
+  byId("top").innerHTML = dev === "p"
+    ? `<input id="topSearch" aria-label="고객 검색" placeholder="고객 검색 · 이름, 초성, 전화번호" autocomplete="off"><span class="sp muted" id="syncTop"></span><button type="button" class="btn line" data-act="newCust">+ 고객 등록</button><button type="button" class="btn line" data-act="newSale">매출 입력</button><button type="button" class="btn pri" data-act="newBooking">+ 예약</button>`
+    : `<div class="brand">끌레르뷰티<small id="syncTop"></small></div><button type="button" class="btn sm" data-act="alerts">알림 <span id="alertCnt">0</span></button>`;
+  byId("bottom").innerHTML = NAV_M.map(([k, n]) => `<button type="button" data-act="nav" data-to="${k}">${n}</button>`).join("");
+  byId("view").dataset.view = "";
+}
+function updateChrome() {
+  const key = S.route === "customers" && S.filter === "선불권 보유" && dev === "p" ? "prepaid" : S.route;
+  document.querySelectorAll('[data-act="nav"]').forEach(b => {
+    const on = b.dataset.to === key || (dev === "m" && b.dataset.to === "menu" && ["sales","menu"].includes(S.route));
+    b.classList.toggle("on", on);
+    if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  });
+  ["syncTop","syncSide"].forEach(id => { const el = byId(id); if (el) el.textContent = "● " + S.sync; });
+  const a = byId("alertCnt"); if (a) a.textContent = getExpiring().length;
+}
+function go(route) {
+  if (route === "settings") return openSettings();
+  if (route === "prepaid") { S.filter = "선불권 보유"; route = "customers"; }
+  else if (route === "customers") S.filter = "전체";
+  S.route = route;
+  if (route === "customers" && dev === "m") currentId = null;
+  render(); scrollTo(0, 0);
+}
+function openDetail(id) {
+  if (!getC(id)) return;
+  currentId = id; S.route = "customers"; S.detailTab = "record";
+  closeModal(); render(); if (dev === "m") scrollTo(0, 0);
+}
+function render() {
+  const view = byId("view");
+  if (S.route === "customers") renderCustomers(view);
+  else {
+    view.dataset.view = S.route;
+    view.innerHTML = ({ home: homeHTML, booking: bookingHTML, sales: salesHTML, menu: menuHTML }[S.route] || homeHTML)();
+  }
+  watchMedia(S.route === "customers" ? currentId : null);
+  updateChrome();
+}
+
+/* ───────── 홈 ───────── */
+const ICON = {
+  cal: "M4 6h16v14H4z M4 10h16 M8 3v5 M16 3v5", add: "M10 12a4 4 0 100-8 4 4 0 000 8z M3 20c0-4 3-6 7-6s7 2 7 6 M19 7v6 M16 10h6",
+  find: "M11 18a7 7 0 100-14 7 7 0 000 14z M16 16l5 5", won: "M3 7l4 11 5-11 5 11 4-11 M3 11h18", ticket: "M3 6h18v4a2 2 0 000 4v4H3v-4a2 2 0 000-4z M15 6v12", doc: "M6 3h9l4 4v14H6z M15 3v4h4 M9 13h6 M9 17h4"
+};
+const bigBtn = (act, icon, label, extra = "") => `<button type="button" data-act="${act}" ${extra}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[icon]}"/></svg>${label}</button>`;
+function todayCard() {
+  const list = bookingsOn(todayStr()).filter(x => isActive(x.v));
+  return `<section class="card"><div class="between"><h2>오늘 방문예정 ${list.length}명</h2><button type="button" class="btn sm" data-act="openDay" data-date="${todayStr()}">더보기</button></div>
+  ${list.map(x => `<button type="button" class="li" data-act="appt" data-id="${x.c.id}" data-i="${x.i}"><span><b>${esc(x.v.time)} · ${esc(x.c.name)}</b><small>${esc(x.v.service)}</small></span><span class="tag green">${esc(statusName(x.v.status))}</span></button>`).join("") || `<div class="empty">오늘 예정된 예약이 없습니다.</div>`}</section>`;
+}
+function todoCard() {
+  const list = todos(), exp = getExpiring();
+  const bal = exp.filter(x => x.label === "정액금").length;
+  return `<section class="card"><div class="between"><h2>할 일 ${list.length}건</h2><button type="button" class="btn sm" data-act="alerts">만료예정 보기</button></div>
+  <div class="muted">30일 이내 만료 · 정액금 ${bal}건 · 횟수권 ${exp.length - bal}건</div>
+  ${list.slice(0, 8).map(t => `<button type="button" class="li" data-act="cust" data-id="${t.id}"><span>${esc(t.text)}</span><span class="muted">›</span></button>`).join("") || `<div class="empty">처리할 일이 없습니다.</div>`}</section>`;
+}
+function monthBars() {
+  const now = new Date();
+  const months = [5,4,3,2,1,0].map(n => fmtDate(new Date(now.getFullYear(), now.getMonth() - n, 1)).slice(0, 7));
+  const vals = months.map(m => sales().filter(x => (x.v.date || "").startsWith(m)).reduce((s, x) => s + realAmt(x.v), 0));
+  const max = Math.max(1, ...vals);
+  return `<div class="bars">${months.map((m, i) => `<div><span>${vals[i] ? num(Math.round(vals[i] / 10000)) + "만" : "0"}</span><i style="height:${Math.round(vals[i] / max * 80)}%"></i><span class="muted">${Number(m.slice(5))}월</span></div>`).join("")}</div>`;
+}
+function homeHTML() {
+  const t = todayStr();
+  const todayBook = bookingsOn(t).filter(x => isActive(x.v)).length;
+  const todaySum = sales().filter(x => x.v.date === t).reduce((s, x) => s + realAmt(x.v), 0);
+  const kpis = `<div class="grid3"><div class="card"><div class="muted">오늘 예약</div><div class="kpi">${todayBook}건</div></div><div class="card"><div class="muted">할 일</div><div class="kpi">${todos().length}건</div></div><div class="card"><div class="muted">오늘 매출</div><div class="kpi">${num(todaySum)}</div></div></div>`;
+  if (dev === "m") return `<div class="stack">${kpis}<div class="big">${bigBtn("nav","cal","예약",'data-to="booking"')}${bigBtn("newCust","add","고객 등록")}${bigBtn("nav","find","고객 조회",'data-to="customers"')}${bigBtn("newSale","won","매출 입력")}${bigBtn("nav","ticket","선불권",'data-to="prepaid"')}${bigBtn("nav","won","매출 · 통계",'data-to="sales"')}</div>${todayCard()}${todoCard()}</div>`;
+  return `<div class="stack"><div class="between"><h1>${new Date().getMonth() + 1}월 ${new Date().getDate()}일 (${DOW[new Date().getDay()]})</h1><div class="row"><span class="muted">등록 고객 ${customers.length}명</span><button type="button" class="btn line" data-act="newCust">+ 고객 등록</button><button type="button" class="btn pri" data-act="newBooking">+ 예약</button></div></div>${kpis}<div class="grid2">${todayCard()}${todoCard()}</div><section class="card"><h2>최근 6개월 실매출</h2>${monthBars()}</section></div>`;
+}
+function menuHTML() {
+  const item = (act, title, sub, extra = "") => `<button type="button" class="li" data-act="${act}" ${extra}><span><b>${title}</b><small>${sub}</small></span><span class="muted">›</span></button>`;
+  return `<div class="stack"><h1>전체 메뉴</h1><section class="card">${item("nav","매출 · 장부 · 통계","매출 확인과 분석",'data-to="sales"')}${item("newSale","매출 입력","시술·제품·정액권·횟수권")}${item("nav","선불권","정액금·횟수권 보유 고객",'data-to="prepaid"')}${item("alerts","만료예정 알림","30일 이내")}${item("settings","백업 · 설정","엑셀 업로드, 백업, 로그인")}${item("reload","새로고침","화면 다시 불러오기")}</section></div>`;
+}
+
+/* ───────── 예약 ───────── */
+function monthGrid() {
+  const [y, m] = S.month.split("-").map(Number);
+  const first = new Date(y, m - 1, 1).getDay(), last = new Date(y, m, 0).getDate();
+  const by = {};
+  allVisits().filter(x => isBooking(x.v) && isActive(x.v)).forEach(x => (by[x.v.date] ||= []).push(x));
+  let cells = `<div class="day blank"></div>`.repeat(first);
+  for (let d = 1; d <= last; d++) {
+    const ds = `${S.month}-${String(d).padStart(2, "0")}`, dow = (first + d - 1) % 7;
+    const list = (by[ds] || []).sort((a, b) => (a.v.time || "").localeCompare(b.v.time || ""));
+    const inner = dev === "m" ? (list.length ? `<em>${list.length}</em>` : "")
+      : list.slice(0, 3).map(x => `<em>${esc(x.v.time)} ${esc(x.c.name)}</em>`).join("") + (list.length > 3 ? `<span class="muted">+${list.length - 3}건</span>` : "");
+    cells += `<button type="button" class="day ${dow === 0 ? "sun" : dow === 6 ? "sat" : ""} ${ds === todayStr() ? "today" : ""} ${ds === S.date ? "sel" : ""}" data-act="pickDate" data-date="${ds}" aria-label="${ds} 예약 ${list.length}건"><b>${d}</b>${inner}</button>`;
+  }
+  return `<div class="dow">${DOW.map(d => `<span>${d}</span>`).join("")}</div><div class="cal">${cells}</div>`;
+}
+const STATUS = [["", "예약중"], ["진행", "시술중"], ["완료", "시술완료"], ["노쇼", "예약불이행"], ["취소", "예약취소"]];
+const statusName = (s) => (STATUS.find(x => x[0] === (s || "")) || [0, s])[1];
+function timeLabel(s) {
+  const [h, m] = s.split(":").map(Number);
+  return m ? String(m).padStart(2, "0") : `${h < 12 ? "오전" : "오후"} ${String(h % 12 || 12).padStart(2, "0")}:00`;
+}
+function timetable() {
+  const list = bookingsOn(S.date);
+  const at = (x) => (x.v.time || "10:00").slice(0, 5);
+  const slots = [...new Set([...SLOTS_30.filter(s => s >= "10:00" && s <= "20:30"), ...list.map(at)])].sort();
+  return `<div class="day-table"><div class="tt th"><span>구분</span><div>예약</div></div>${slots.map(s => `<div class="tt ${s < "12:00" ? "am" : "pm"}${s.endsWith(":00") ? " hour" : ""}"><span>${timeLabel(s)}</span><div>${list.filter(x => at(x) === s).map(x => `<button type="button" class="appt ${esc(x.v.status || "")}" data-act="appt" data-id="${x.c.id}" data-i="${x.i}">${esc(x.c.name)} · ${esc(x.v.service)}</button>`).join("")}<button type="button" class="slotadd" data-act="newBooking" data-date="${S.date}" data-time="${s}" aria-label="${s} 예약 추가">+ 예약</button></div></div>`).join("")}</div>`;
+}
+function dateColumns() {
+  const [y, m] = S.month.split("-").map(Number);
+  const last = new Date(y, m, 0).getDate();
+  const btn = (d) => {
+    const ds = `${S.month}-${String(d).padStart(2, "0")}`, dow = new Date(y, m - 1, d).getDay();
+    const n = bookingsOn(ds).filter(x => isActive(x.v)).length;
+    return `<button type="button" class="${dow === 0 ? "sun" : dow === 6 ? "sat" : ""} ${ds === S.date ? "on" : ""} ${ds === todayStr() ? "today" : ""}" data-act="pickDate" data-date="${ds}"${ds === S.date ? ' aria-current="date"' : ""} aria-label="${ds} 예약 ${n}건">${String(d).padStart(2, "0")} ${DOW[dow]}${n ? `<i>${n}</i>` : ""}</button>`;
+  };
+  const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => btn(a + i)).join("");
+  return `<div class="datecol"><div>${range(1, 15)}</div><div>${range(16, last)}</div></div>`;
+}
+function dayTitle() { const d = new Date(S.date + "T00:00:00"); return `${d.getMonth() + 1}월 ${d.getDate()}일 (${DOW[d.getDay()]})`; }
+function dayList() {
+  const list = bookingsOn(S.date);
+  return `<section class="card"><div class="between"><h2>${dayTitle()} · ${list.filter(x => isActive(x.v)).length}건</h2><button type="button" class="btn sm pri" data-act="newBooking" data-date="${S.date}">+ 예약</button></div>${list.map(x => `<button type="button" class="li" data-act="appt" data-id="${x.c.id}" data-i="${x.i}"><span><b>${esc(x.v.time)} · ${esc(x.c.name)}</b><small>${esc(x.v.service)}${x.c.memo ? " · " + esc(x.c.memo.slice(0, 40)) : ""}</small></span><span class="tag ${isActive(x.v) ? "green" : "bad"}">${esc(statusName(x.v.status))}</span></button>`).join("") || `<div class="empty">예약이 없습니다.</div>`}</section>`;
+}
+function bookingHTML() {
+  const [y, m] = S.month.split("-").map(Number);
+  const head = `<div class="between"><div class="row"><button type="button" class="btn sm" data-act="month" data-d="-1" aria-label="이전 달">‹</button><h1>${y}년 ${m}월</h1><button type="button" class="btn sm" data-act="month" data-d="1" aria-label="다음 달">›</button><button type="button" class="btn sm" data-act="openDay" data-date="${todayStr()}">오늘</button></div>
+    <div class="row">${[["day","일일"],["month","월간"]].map(([k, n]) => `<button type="button" class="chip ${S.bookMode === k ? "on" : ""}" data-act="bookMode" data-mode="${k}">${n}</button>`).join("")}<button type="button" class="btn sm" data-act="bookingList">예약 목록</button></div></div>`;
+  let body;
+  if (S.bookMode === "month") body = monthGrid();
+  else body = `<div class="sel-day">선택일 : <b>${S.date} (${DOW[new Date(S.date + "T00:00:00").getDay()]})</b></div><div class="legend">${STATUS.map(([k, n]) => `<span class="appt ${k}">${n}</span>`).join("")}</div><div class="daywrap">${dateColumns()}${timetable()}</div>`;
+  const main = `<section class="card">${head}<div style="margin-top:8px">${body}</div></section>`;
+  if (dev === "p" && S.bookMode === "month") {
+    const first = bookingsOn(S.date).find(x => isActive(x.v));
+    const c = first?.c;
+    const peek = c ? `<section class="card stack"><div class="between"><h2>${esc(c.name)}</h2><span class="muted">${esc(c.phone)}</span></div>${walletHTML(c)}${c.memo ? `<div class="alert">${esc(c.memo)}</div>` : ""}${latestHTML(c)}<div class="grid2"><button type="button" class="btn line" data-act="cust" data-id="${c.id}">상세 보기</button><button type="button" class="btn gold" data-act="saleFromBooking" data-id="${c.id}" data-i="${first.i}">매출 입력</button></div></section>` : "";
+    return `<div class="book">${main}<div class="stack">${dayList()}${peek}</div></div>`;
+  }
+  return `<div class="stack">${main}${S.bookMode === "month" ? dayList() : ""}</div>`;
+}
+
+/* ───────── 고객 목록·상세 ───────── */
+function custListHTML() {
+  const q = S.q.trim().toLowerCase();
+  const list = customers.filter(c => matches(c, q) && (FILTERS[S.filter] || FILTERS["전체"])(c));
+  if (S.sort === "name") list.sort((a, b) => (a.name || "").localeCompare(b.name || "", "ko"));
+  return `<div class="muted">${list.length}명</div>` + (list.map(c => `<button type="button" class="li ${c.id === currentId && dev !== "m" ? "on" : ""}" data-act="cust" data-id="${c.id}"><span><b>${esc(c.name)}</b><small>${esc(c.phone)} · ${esc(formatPassSummary(c))}</small>${c.memo ? `<small>${esc(c.memo.slice(0, 36))}</small>` : ""}</span></button>`).join("") || `<div class="empty">${loaded || customers.length ? "해당하는 고객이 없습니다." : "불러오는 중..."}</div>`);
+}
+function filterChips() { return Object.keys(FILTERS).map(f => `<button type="button" class="chip ${S.filter === f ? "on" : ""}" data-act="filter" data-f="${f}">${f}</button>`).join(""); }
+function renderCustomers(view) {
+  const key = "customers-" + dev + (dev === "m" && currentId ? "-detail" : "");
+  if (view.dataset.view !== key) {
+    view.dataset.view = key;
+    const listPane = `<aside class="card listpane"><input id="searchInput" aria-label="고객 검색" placeholder="이름·초성·전화번호" autocomplete="off" value="${esc(S.q)}"><div class="chips" id="chips"></div><div class="row"><select id="custSort" aria-label="정렬" style="flex:1"><option value="name">고객명 순</option><option value="recent">최근등록 순</option></select><button type="button" class="btn gold" data-act="newCust">+ 등록</button></div><div id="clist"></div></aside>`;
+    view.innerHTML = dev === "m" ? (currentId ? `<div id="detail"></div>` : listPane) : `<div class="split">${listPane}<div id="detail"></div></div>`;
+    const s = byId("custSort"); if (s) s.value = S.sort;
+  }
+  const list = byId("clist");
+  if (list) { const top = list.scrollTop; list.innerHTML = custListHTML(); list.scrollTop = top; byId("chips").innerHTML = filterChips(); }
+  renderDetailInto();
+}
+function walletHTML(c) {
+  return `<div class="wallet"><div>정액금<b>${num(c.balance)}</b></div><div>예약금<b>${num(c.deposit)}</b></div><div>포인트<b>${num(c.points)}</b></div><div>횟수권<b style="font-size:13px">${esc(formatPassSummary(c))}</b></div></div>`;
+}
+const specTags = (v) => {
+  const tags = [["롯드", v.rod], ["래쉬", v.lash], ["색소", v.pigment], ["니들", v.needle]].filter(t => t[1]);
+  return (tags.length ? `<div class="row" style="gap:4px;margin-top:4px">${tags.map(([k, x]) => `<span class="tag">${k}: ${esc(x)}</span>`).join("")}</div>` : "") + (v.note ? `<div style="white-space:pre-line;margin-top:4px">${esc(v.note)}</div>` : "");
+};
+function sortedVisits(c) { return (c.visits || []).map((v, i) => ({ v, i })).sort((a, b) => ((b.v.date || "") + (b.v.time || "")).localeCompare((a.v.date || "") + (a.v.time || ""))); }
+function latestHTML(c) {
+  const list = sortedVisits(c), last = list.find(x => isSale(x.v)) || list.find(x => x.v.date <= todayStr());
+  if (!last) return `<div class="muted">아직 방문 내역이 없습니다.</div>`;
+  const v = last.v;
+  return `<div class="note-big"><b>지난 방문 · ${esc(v.date)}</b><div>${esc(v.service)} ${isSale(v) ? `· ${num(v.amount)}원 · ${esc(v.pay)}` : ""}</div>${specTags(v)}</div>`;
+}
+function visitRows(c) {
+  return sortedVisits(c).map(({ v, i }) => `<button type="button" class="li" data-act="${isBooking(v) ? "appt" : "editVisit"}" data-id="${c.id}" data-i="${i}"><span><b>${esc(v.date)} ${esc(v.time || "")} · ${esc(v.service)}</b><small>${esc(v.kind)} · ${esc(v.cat || "시술")} · ${esc(v.pay)}${v.status ? " · " + esc(v.status) : ""}</small>${specTags(v)}</span><b>${num(v.amount)}</b></button>`).join("") || `<div class="empty">기록이 없습니다.</div>`;
+}
+const legacyOrMedia = (c, type) => [
+  ...mediaCache.filter(m => m.type === type && mediaFor === c.id).map(m => ({ ref: "m:" + m.id, src: m.merged || m.bg || m.data })),
+  ...((type === "photo" ? c.photos : c.customCharts) || []).map((p, i) => ({ ref: "l:" + i, src: type === "photo" ? p : (p.merged || p.bg) }))
+];
+function photoGrid(list, openAct, delAct, empty) {
+  return list.length ? `<div class="photos">${list.map(p => `<div class="ph"><img src="${esc(p.src)}" alt="" loading="lazy" data-act="${openAct}" data-ref="${esc(p.ref)}"><button type="button" class="x" data-act="${delAct}" data-ref="${esc(p.ref)}" aria-label="삭제">✕</button></div>`).join("")}</div>` : `<div class="empty">${empty}</div>`;
+}
+const photoSection = (c) => `<section class="card stack"><div class="between"><h3>시술 사진</h3><label class="btn sm line" for="quickPhotoInput" data-act="pickFile">+ 사진 등록</label></div>${photoGrid(legacyOrMedia(c, "photo"), "preview", "delPhoto", "등록된 시술 사진이 없습니다.")}</section>`;
+function recordTab(c) {
+  return `${photoSection(c)}<section class="card stack"><div class="between"><h3>상담 · 시술 기록</h3><button type="button" class="btn sm" data-act="detailTab" data-tab="history">전체 내역</button></div>${latestHTML(c)}</section>`;
+}
+function passTab(c) {
+  return `<section class="card"><div class="between"><h3>보유 횟수권</h3><button type="button" class="btn sm line" data-act="addPass">+ 횟수권 등록</button></div>${(c.passes || []).map((p, i) => `<div class="li"><span><b>${esc(p.name)}</b><small>${p.expire ? "만료 " + esc(p.expire) : "만료일 없음"}</small></span><span class="row"><span class="tag">${p.remaining}/${p.total}회</span><button type="button" class="btn sm" data-act="pass" data-i="${i}" data-d="-1">-1</button><button type="button" class="btn sm" data-act="pass" data-i="${i}" data-d="1">+1</button></span></div>`).join("") || `<div class="empty">등록된 횟수권이 없습니다.</div>`}
+  <div class="li"><span>정액금 만료일</span><b>${esc(c.balanceExpire || "-")}</b></div><div class="li"><span>횟수권 만료일</span><b>${esc(c.passExpire || "-")}</b></div></section>`;
+}
+// 내 차트: 올린 양식에 펜으로 이어 쓰기
+function docTab(c) {
+  return `<section class="card stack"><h3>내 차트 · 이미지 동의서</h3><div class="row"><label class="btn pri" for="customChartInput" data-act="pickFile">+ 양식 올리기</label><button type="button" class="btn line" data-act="newChart">+ 관리내역 빈 표</button></div><div class="muted">차트를 누르면 펜으로 이어 쓸 수 있습니다.</div>${photoGrid(legacyOrMedia(c, "chart"), "editChart", "delChart", "등록된 차트가 없습니다.")}</section>`;
+}
+function renderDetailInto() {
+  const el = byId("detail"); if (!el) return;
+  const c = cur();
+  if (!c) { el.innerHTML = `<div class="card empty">왼쪽에서 고객을 선택해 주세요.</div>`; return; }
+  const total = (c.visits || []).filter(isSale).reduce((s, v) => s + realAmt(v), 0);
+  const last = sortedVisits(c).find(x => isSale(x.v));
+  const tabs = [["record","사진·상담"],["history","방문 내역"],["prepaid","선불권"],["docs","내 차트"]];
+  const tabBody = { record: recordTab, history: (x) => `<section class="card">${visitRows(x)}</section>`, prepaid: passTab, docs: docTab }[S.detailTab](c);
+  const head = `<div class="between"><div>${dev === "m" ? `<button type="button" class="btn sm" data-act="back">← 목록</button>` : ""}<h1>${esc(c.name)} <span class="muted">${esc(c.gender || "♀")}</span></h1><div class="muted">${esc(c.phone || "연락처 없음")}${c.phone ? ` · <a class="btn sm line" href="tel:${esc(c.phone.replace(/[^0-9+]/g, ""))}">전화</a> <a class="btn sm line" href="sms:${esc(c.phone.replace(/[^0-9+]/g, ""))}">문자</a>` : ""}${c.birth ? `<br>생년월일 ${esc(c.birth)}` : ""}</div></div>
+    <div class="row"><button type="button" class="btn" data-act="editCust">정보수정</button><button type="button" class="btn line" data-act="newBooking" data-id="${c.id}">예약</button><button type="button" class="btn pri" data-act="newSale" data-id="${c.id}">매출 입력</button></div></div>`;
+  const info = `<div class="stack">${c.memo ? `<div class="alert"><b>고객 메모</b>\n${esc(c.memo)}</div>` : ""}<section class="card stack">${walletHTML(c)}<div class="muted">최근예약 ${esc(nextBookingOf(c.visits || []) || c.nextBooking || "-")}<br>최근방문 ${esc(last?.v.date || "-")}<br>총매출(실결제) ${num(total)}원</div></section></div>`;
+  const content = `<div class="stack"><div class="chips">${tabs.map(([k, n]) => `<button type="button" class="chip ${S.detailTab === k ? "on" : ""}" data-act="detailTab" data-tab="${k}">${n}</button>`).join("")}</div>${tabBody}</div>`;
+  el.innerHTML = `<div class="stack">${head}${dev === "p" ? `<div class="detail-cols">${info}${content}</div>` : info + content}</div>`;
+}
+
+/* ───────── 매출 ───────── */
+function periodRange() {
+  const n = new Date();
+  if (S.period === "today") return [todayStr(), todayStr()];
+  if (S.period === "thisMonth") return [fmtDate(new Date(n.getFullYear(), n.getMonth(), 1)), fmtDate(new Date(n.getFullYear(), n.getMonth() + 1, 0))];
+  if (S.period === "prevMonth") return [fmtDate(new Date(n.getFullYear(), n.getMonth() - 1, 1)), fmtDate(new Date(n.getFullYear(), n.getMonth(), 0))];
+  return [S.start || todayStr(), S.end || todayStr()];
+}
+const createdDate = (c) => { const t = c.createdAt; const s = t?.seconds ?? t?._seconds; return s ? fmtDate(new Date(s * 1000)) : ""; };
+function salesHTML() {
+  const [start, end] = periodRange();
+  const rows = sales().filter(x => x.v.date >= start && x.v.date <= end && S.cats.has(x.v.cat || "시술")).sort((a, b) => (b.v.date + (b.v.time || "")).localeCompare(a.v.date + (a.v.time || "")));
+  const sum = (f) => rows.filter(f).reduce((s, x) => s + Number(x.v.amount || 0), 0);
+  const total = rows.reduce((s, x) => s + realAmt(x.v), 0);
+  const deducted = sum(x => DEDUCT.includes(x.v.pay));
+  const payRows = PAYS.map(p => `<div class="li"><span>${p}</span><b>${num(sum(x => x.v.pay === p))}</b></div>`).join("");
+  const controls = `<section class="card stack"><div class="between"><h1>매출 · 통계</h1><div class="row">${["매출","장부","통계"].map(t => `<button type="button" class="chip ${S.salesTab === t ? "on" : ""}" data-act="salesTab" data-tab="${t}">${t}</button>`).join("")}<button type="button" class="btn sm pri" data-act="newSale">+ 매출 등록</button></div></div>
+    <div class="row">${[["today","오늘"],["thisMonth","당월"],["prevMonth","전월"]].map(([k, n]) => `<button type="button" class="chip ${S.period === k ? "on" : ""}" data-act="period" data-p="${k}">${n}</button>`).join("")}</div><div class="grid2" style="max-width:420px"><input type="date" id="salesStart" aria-label="시작일" value="${start}"><input type="date" id="salesEnd" aria-label="종료일" value="${end}"></div>
+    <div class="row">${CATS.map(c => `<label class="row" style="gap:5px"><input type="checkbox" class="s-type" value="${c}" ${S.cats.has(c) ? "checked" : ""}>${c}</label>`).join("")}</div></section>`;
+  const kpi = `<div class="grid4"><div class="card dark">실 매출액<div class="kpi">${num(total)}</div></div><div class="card">결제 건수<div class="kpi">${rows.length}건</div></div><div class="card">신규 고객<div class="kpi">${customers.filter(c => { const d = createdDate(c); return d && d >= start && d <= end; }).length}명</div></div><div class="card">선불 차감 (매출 제외)<div class="kpi">${num(deducted)}</div></div></div>`;
+  const list = `<section class="card"><h2>결제 내역</h2>${rows.map(x => `<button type="button" class="li" data-act="editVisit" data-id="${x.c.id}" data-i="${x.i}"><span><b>${esc(x.c.name)} · ${esc(x.v.service)}</b><small>${esc(x.v.date)} · ${esc(x.v.cat || "시술")} · ${esc(x.v.pay)}</small></span><b>${num(x.v.amount)}</b></button>`).join("") || `<div class="empty">등록된 정보가 없습니다.</div>`}</section>`;
+  const pay = `<section class="card"><h2>결제수단</h2>${payRows}<div class="li"><b>실 매출액</b><b>${num(total)}</b></div></section>`;
+  let body;
+  if (S.salesTab === "매출") body = `<div class="${dev === "m" ? 'stack' : 'grid2" style="align-items:start'}">${pay}${list}</div>`;
+  else if (S.salesTab === "장부") {
+    const days = [...new Set(rows.map(x => x.v.date))];
+    body = `<section class="card scroll-x"><table><thead><tr><th>날짜</th><th>건수</th>${PAYS.map(p => `<th>${p}</th>`).join("")}<th>실매출</th><th>선불차감</th></tr></thead><tbody>${days.map(d => { const r = rows.filter(x => x.v.date === d); const s = (f) => num(r.filter(f).reduce((a, x) => a + Number(x.v.amount || 0), 0)); return `<tr><td>${esc(d)}</td><td>${r.length}</td>${PAYS.map(p => `<td>${s(x => x.v.pay === p)}</td>`).join("")}<td><b>${num(r.reduce((a, x) => a + realAmt(x.v), 0))}</b></td><td>${s(x => DEDUCT.includes(x.v.pay))}</td></tr>`; }).join("")}</tbody></table>${days.length ? "" : `<div class="empty">등록된 정보가 없습니다.</div>`}</section>`;
+  } else {
+    const paid = customers.map(c => (c.visits || []).filter(isSale).map(v => v.date).sort()).filter(a => a.length);
+    const line = (k, v) => `<div class="li"><span>${k}</span><b>${v}</b></div>`;
+    body = `<section class="card"><h2>최근 6개월 실매출</h2>${monthBars()}</section><div class="${dev === "m" ? 'stack' : 'grid3" style="align-items:start'}">${pay}<section class="card"><h2>구분별</h2>${CATS.map(k => line(k, num(rows.filter(x => (x.v.cat || "시술") === k).reduce((s, x) => s + realAmt(x.v), 0)))).join("")}</section><section class="card"><h2>고객</h2>${line("전체 고객", customers.length + "명")}${line("재방문 (2일 이상)", paid.filter(a => new Set(a).size > 1).length + "명")}${line("60일 이상 미방문", paid.filter(a => daysFromToday(a[a.length - 1]) <= -60).length + "명")}${line("30일 내 선불권 만료", getExpiring().length + "건")}</section></div>`;
+  }
+  return `<div class="stack">${controls}${kpi}${body}</div>`;
+}
+
+/* ───────── 모달 공통 ───────── */
+function openModal(html) { byId("modalBox").innerHTML = html; byId("modal").hidden = false; byId("modalBox").scrollTop = 0; }
+function closeModal() { byId("modal").hidden = true; byId("modalBox").innerHTML = ""; }
+const mhead = (title) => `<div class="between" style="margin-bottom:14px"><h2>${title}</h2><button type="button" class="btn sm" data-act="close">닫기</button></div>`;
+const field = (label, control) => `<label class="field">${label}${control}</label>`;
+const input = (id, value = "", type = "text", extra = "") => `<input id="${id}" type="${type}" value="${esc(value)}" ${extra}>`;
+const select = (id, opts, value, extra = "") => `<select id="${id}" ${extra}>${opts.map(o => { const [v, t] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}" ${String(v) === String(value) ? "selected" : ""}>${esc(t)}</option>`; }).join("")}</select>`;
+
+function openAlerts() {
+  const all = getExpiring();
+  openModal(mhead("선불권 만료예정 (30일 이내)") + (all.map(x => `<button type="button" class="li" data-act="cust" data-id="${x.c.id}"><span><b>${esc(x.c.name)} · ${esc(x.label)}</b><small>만료일 ${esc(x.date)}</small></span><span class="tag">D-${x.days}</span></button>`).join("") || `<div class="empty">만료 예정인 선불권이 없습니다.</div>`));
+}
+function openBookingList() {
+  const all = allVisits().filter(x => isBooking(x.v)).sort((a, b) => (b.v.date + (b.v.time || "")).localeCompare(a.v.date + (a.v.time || "")));
+  openModal(mhead("전체 예약 목록") + (all.map(x => `<button type="button" class="li" data-act="appt" data-id="${x.c.id}" data-i="${x.i}"><span><b>${esc(x.c.name)} · ${esc(x.v.service)}</b><small>${esc(x.v.date)} ${esc(x.v.time || "")}</small></span><span class="tag">${esc(statusName(x.v.status))}</span></button>`).join("") || `<div class="empty">예약이 없습니다.</div>`));
+}
+
+/* ───────── 고객 등록·수정 ───────── */
+let custForm = null;
+// "900101", "1990.1.1", "19900101" → "1990-01-01" (알 수 없으면 null)
+function normBirth(raw) {
+  const t = String(raw || "").trim(); if (!t) return "";
+  let p = t.split(/[^0-9]+/).filter(Boolean);
+  if (p.length === 1 && (p[0].length === 8 || p[0].length === 6)) p = [p[0].slice(0, -4), p[0].slice(-4, -2), p[0].slice(-2)];
+  if (p.length !== 3) return null;
+  let [y, m, d] = p.map(Number);
+  if (p[0].length === 2) y += 2000 + y > new Date().getFullYear() ? 1900 : 2000;
+  const x = new Date(y, m - 1, d);
+  if (y < 1900 || x > new Date() || x.getMonth() !== m - 1 || x.getDate() !== d) return null;
+  return fmtDate(x);
+}
+function openCustomerForm(edit) {
+  const c = edit ? cur() : null;
+  if (edit && !c) return;
+  const v = { name: c?.name || "", gender: c?.gender || "♀", phone: c?.phone || "", birth: c?.birth || "", points: c?.points || 0, balance: c?.balance || 0, deposit: c?.deposit || 0, passMemo: c ? (c.passMemo || (c.passes?.length ? passText(c.passes) : "")) : "", balanceExpire: c?.balanceExpire || "", passExpire: c?.passExpire || "", memo: c?.memo || "" };
+  custForm = { id: c?.id || null, before: v };
+  openModal(mhead(edit ? "고객 정보수정" : "신규 고객 등록") + field("고객명", input("c_name", v.name)) +
+    `<div class="grid2">${field("성별", select("c_gender", [["♀","여성 (♀)"],["♂","남성 (♂)"]], v.gender))}${field("연락처", input("c_phone", v.phone, "tel", 'placeholder="010-0000-0000"'))}${field("생년월일", input("c_birth", v.birth, "text", 'inputmode="numeric" placeholder="예: 900101"'))}${field("포인트", input("c_points", v.points, "number"))}${field("정액금", input("c_balance", v.balance, "number"))}${field("예약금", input("c_deposit", v.deposit, "number"))}${field("횟수권 메모", input("c_passMemo", v.passMemo))}${field("정액금 만료일", input("c_balanceExpire", v.balanceExpire, "date"))}${field("횟수권 만료일", input("c_passExpire", v.passExpire, "date"))}</div>` +
+    field("고객 메모", `<textarea id="c_memo" rows="3" placeholder="예: 알레르기 / 특이사항">${esc(v.memo)}</textarea>`) +
+    field("시술 사진 추가", `<input id="c_photos" type="file" accept="image/*" multiple>`) +
+    `<div class="between">${edit ? `<button type="button" class="btn bad" data-act="delCust">삭제</button>` : "<span></span>"}<button type="button" class="btn pri" data-act="saveCust">저장</button></div>`);
+}
+let busy = false;
+async function saveCustomer() {
+  if (busy) return;
+  const val = {};
+  for (const k of Object.keys(custForm.before)) { const raw = byId("c_" + k).value; val[k] = ["points","balance","deposit"].includes(k) ? Number(raw || 0) : raw.trim(); }
+  if (!val.name) return alert("고객명을 입력해 주세요.");
+  const birth = normBirth(val.birth);
+  if (birth === null) return alert("생년월일을 확인해 주세요. 예: 900101 또는 1990-01-01");
+  val.birth = birth;
+  if (!db) return writeFailed({ message: "데이터베이스 연결 없음" });
+  busy = true;
+  try {
+    const files = Array.from(byId("c_photos").files || []);
+    const photos = [];
+    for (const f of files) photos.push(await compressImage(f, 1000));
+    let id = custForm.id;
+    if (id) {
+      // 바꾼 항목만 저장해 다른 기기에서 바뀐 값을 덮어쓰지 않음
+      const changed = Object.fromEntries(Object.entries(val).filter(([k, v]) => v !== custForm.before[k]));
+      if (Object.keys(changed).length && !updateCust(id, changed)) return;
+    } else id = createCust({ ...val, photos: [], passes: [], visits: [], consents: [], customCharts: [] });
+    photos.forEach((data, i) => addMedia(id, { type: "photo", data, createdAt: Date.now() + i }));
+    openDetail(id);
+  } finally { busy = false; }
+}
+function deleteCustomer() {
+  const c = cur(); if (!c || !confirm(`${c.name} 고객을 삭제할까요? 방문 기록·사진·동의서가 모두 지워집니다.`)) return;
+  const id = c.id;
+  watchMedia(null);
+  getDocs(collection(db, "customers", id, "media")).then(s => s.docs.forEach(d => deleteDoc(d.ref).catch(writeFailed))).catch(console.warn)
+    .finally(() => deleteDoc(doc(db, "customers", id)).catch(writeFailed));
+  customers = customers.filter(x => x.id !== id); persist();
+  currentId = null; closeModal(); byId("view").dataset.view = ""; render();
+}
+
+/* ───────── 예약·매출 입력/수정 ───────── */
+let visitForm = null;
+function openVisitForm({ kind, cid = null, index = null, date, time, from = null }) {
+  if (!customers.length) return alert("먼저 고객을 등록해 주세요.");
+  const c = cid ? getC(cid) : null;
+  const old = index != null ? c?.visits?.[index] : null;
+  const src = from != null ? c?.visits?.[from] : null;
+  const v = old || { kind, date: src?.date || date || todayStr(), time: src?.time || time || "10:00", cat: "시술", pay: "현금", service: src?.service || "", amount: "" };
+  visitForm = { kind: v.kind, cid, orig: old ? JSON.stringify(old) : null, fromOrig: src ? JSON.stringify(src) : null };
+  const times = SLOTS_30.includes(v.time) || !v.time ? SLOTS_30 : [...SLOTS_30, v.time].sort();
+  const sorted = [...customers].sort((a, b) => (a.name || "").localeCompare(b.name || "", "ko"));
+  openModal(mhead((old ? "" : "") + (v.kind === "예약" ? (old ? "예약 수정" : "예약 등록") : (old ? "매출 수정" : "매출 입력"))) +
+    (cid ? `<div style="margin-bottom:10px"><b>${esc(c.name)}</b> <span class="muted">${esc(c.phone)}</span></div>` : field("고객 선택", select("v_cust", sorted.map(x => [x.id, `${x.name} (${x.phone || "-"})`]), sorted[0].id))) +
+    `<div class="grid2">${field("날짜", input("v_date", v.date, "date"))}${field("시간", select("v_time", times, v.time || "10:00"))}${field("구분", select("v_cat", CATS, v.cat || "시술"))}${field("결제수단", select("v_pay", [...PAYS, ...DEDUCT], v.pay))}</div>
+    <div id="v_passWrap"></div>
+    <div class="grid2">${field("시술명", input("v_service", v.service === v.kind ? "" : v.service, "text", 'placeholder="예: 속눈썹펌"'))}${field("금액(원)", input("v_amount", v.amount, "number", 'min="0" inputmode="numeric"'))}</div>
+    <h3 style="margin:6px 0 8px">사용 재료 · 상담 기록</h3><div class="grid2">${field("롯드 (속눈썹펌)", input("v_rod", v.rod))}${field("연장래쉬 (컬·두께·길이)", input("v_lash", v.lash))}${field("색소 (반영구)", input("v_pigment", v.pigment))}${field("니들 / 팁", input("v_needle", v.needle))}</div>` +
+    field("시술 내용 / 펌제·글루·특이사항", `<textarea id="v_note" rows="3">${esc(v.note)}</textarea>`) +
+    `<div class="between">${old ? `<button type="button" class="btn bad" data-act="delVisit">삭제</button>` : "<span></span>"}<button type="button" class="btn pri" data-act="saveVisit">저장</button></div>`);
+  syncPassOptions();
+}
+const formCustomer = () => getC(visitForm.cid || byId("v_cust").value);
+function syncPassOptions() {
+  const wrap = byId("v_passWrap"); if (!wrap) return;
+  if (visitForm.kind === "예약" || byId("v_pay").value !== "횟수권차감") { wrap.innerHTML = ""; return; }
+  const old = visitForm.orig ? JSON.parse(visitForm.orig) : null;
+  const legacy = old?.pay === "횟수권차감" && !old.passId;
+  if (legacy) { wrap.innerHTML = `<div class="muted" style="margin-bottom:10px">이전 버전에서 차감한 기록입니다. 횟수는 다시 차감하지 않습니다.</div>`; return; }
+  const passes = (formCustomer()?.passes || []).filter(p => p.remaining > 0 || p.id === old?.passId);
+  wrap.innerHTML = field("차감할 횟수권 (-1회)", select("v_pass", passes.length ? passes.map(p => [p.id, `${p.name} (잔여 ${p.remaining}/${p.total}회)`]) : [["", "사용 가능한 횟수권 없음"]], old?.passId || passes[0]?.id || ""));
+}
+// sign=1: 차감 적용, sign=-1: 차감 취소
+function applyDeduction(state, v, sign) {
+  if (!v || isBooking(v)) return;
+  if (v.pay === "정액금차감") state.balance += -sign * Number(v.amount || 0);
+  if (v.pay === "횟수권차감" && v.passId) { const p = state.passes.find(x => x.id === v.passId); if (p) p.remaining = Math.max(0, Math.min(p.total, p.remaining - sign)); }
+}
+const findVisit = (c, orig) => (c.visits || []).findIndex(v => JSON.stringify(v) === orig);
+function commitVisits(c, visits, state, bookingChanged) {
+  const updates = { visits };
+  if (state.balance !== Number(c.balance || 0)) updates.balance = state.balance;
+  if (JSON.stringify(state.passes) !== JSON.stringify(c.passes || [])) { updates.passes = state.passes; updates.passMemo = passText(state.passes); }
+  if (bookingChanged) updates.nextBooking = nextBookingOf(visits);
+  return updateCust(c.id, updates);
+}
+const stateOf = (c) => ({ balance: Number(c.balance || 0), passes: (c.passes || []).map(p => ({ ...p })) });
+function saveVisit() {
+  const c = formCustomer(); if (!c) return;
+  const visits = [...(c.visits || [])];
+  let idx = -1;
+  if (visitForm.orig) { idx = findVisit(c, visitForm.orig); if (idx < 0) return alert("다른 기기에서 이 기록이 변경되었습니다. 창을 닫고 다시 열어주세요."); }
+  const old = idx >= 0 ? visits[idx] : null;
+  const g = (k) => byId("v_" + k).value.trim();
+  const entry = { ...(old || {}), id: old?.id || newId(), kind: visitForm.kind, date: g("date"), time: g("time"), cat: g("cat"), pay: g("pay"), service: g("service") || visitForm.kind, amount: Number(g("amount") || 0), rod: g("rod"), lash: g("lash"), pigment: g("pigment"), needle: g("needle"), note: g("note") };
+  if (!entry.date) return alert("날짜를 입력해 주세요.");
+  const state = stateOf(c);
+  applyDeduction(state, old, -1);
+  if (entry.kind !== "예약" && entry.pay === "횟수권차감") {
+    const legacy = old?.pay === "횟수권차감" && !old.passId;
+    if (!legacy) {
+      const p = state.passes.find(x => x.id === byId("v_pass")?.value);
+      if (!p || p.remaining <= 0) return alert("차감할 수 있는 잔여 횟수권이 없습니다.");
+      entry.passId = p.id; p.remaining -= 1;
+    }
+  } else {
+    delete entry.passId;
+    if (entry.kind !== "예약" && entry.pay === "정액금차감") {
+      if (state.balance < entry.amount) return alert("정액금 잔액이 부족합니다.");
+      state.balance -= entry.amount;
+    }
+  }
+  if (old?.pay === "횟수권차감" && !old.passId && entry.pay !== "횟수권차감" && !confirm("이전 버전 기록이라 횟수권 횟수는 자동 복구되지 않습니다. 선불권 탭에서 직접 +1 해주세요. 계속할까요?")) return;
+  if (old) visits[idx] = entry; else visits.unshift(entry);
+  let bookingChanged = isBooking(entry);
+  if (visitForm.fromOrig) { const b = visits.findIndex(v => JSON.stringify(v) === visitForm.fromOrig); if (b >= 0) { visits[b] = { ...visits[b], status: "완료" }; bookingChanged = true; } }
+  if (commitVisits(c, visits, state, bookingChanged)) { if (isBooking(entry)) { S.date = entry.date; S.month = entry.date.slice(0, 7); render(); } closeModal(); }
+}
+function removeVisit(c, orig) {
+  const idx = findVisit(c, orig); if (idx < 0) return alert("다른 기기에서 이 기록이 변경되었습니다. 다시 열어주세요.");
+  const v = c.visits[idx];
+  const legacy = isSale(v) && v.pay === "횟수권차감" && !v.passId;
+  if (!confirm(`${v.date} ${v.service} 기록을 삭제할까요?` + (legacy ? "\n(이전 버전 기록이라 횟수권 횟수는 직접 +1 해주세요.)" : DEDUCT.includes(v.pay) && isSale(v) ? "\n차감한 정액금/횟수는 다시 돌려놓습니다." : ""))) return;
+  const state = stateOf(c); applyDeduction(state, v, -1);
+  if (commitVisits(c, c.visits.filter((_, i) => i !== idx), state, isBooking(v))) closeModal();
+}
+let apptRef = null;
+function openAppt(cid, i) {
+  const c = getC(cid), v = c?.visits?.[i]; if (!v) return;
+  apptRef = { cid, orig: JSON.stringify(v) };
+  openModal(mhead("예약 상세") + `<h3>${esc(c.name)} <span class="muted">${esc(c.phone)}</span></h3><p><b>${esc(v.date)} ${esc(v.time || "")}</b> · ${esc(v.service)} <span class="tag">${esc(statusName(v.status))}</span></p>${c.memo ? `<div class="alert">${esc(c.memo)}</div>` : ""}${specTags(v)}
+    <div class="grid2" style="margin-top:14px"><button type="button" class="btn line" data-act="cust" data-id="${cid}">고객 보기</button><button type="button" class="btn gold" data-act="saleFromBooking" data-id="${cid}" data-i="${i}">매출 입력 (완료)</button><button type="button" class="btn" data-act="editVisit" data-id="${cid}" data-i="${i}">예약 수정</button><button type="button" class="btn" data-act="status" data-s="${v.status ? "" : "완료"}">${v.status ? "예약 상태로 되돌리기" : "완료 처리"}</button><button type="button" class="btn" data-act="status" data-s="진행">시술중</button><button type="button" class="btn" data-act="status" data-s="노쇼">예약불이행</button><button type="button" class="btn" data-act="status" data-s="취소">예약 취소</button></div><button type="button" class="btn bad" style="margin-top:8px;width:100%" data-act="delAppt">기록 삭제</button>`);
+}
+function setStatus(status) {
+  const c = getC(apptRef.cid), idx = c ? findVisit(c, apptRef.orig) : -1;
+  if (idx < 0) return alert("다른 기기에서 이 예약이 변경되었습니다. 다시 열어주세요.");
+  const visits = [...c.visits]; visits[idx] = { ...visits[idx] };
+  if (status) visits[idx].status = status; else delete visits[idx].status;
+  if (commitVisits(c, visits, stateOf(c), true)) closeModal();
+}
+
+/* ───────── 횟수권 ───────── */
+function openPassForm() {
+  openModal(mhead("횟수권 등록") + field("횟수권 이름", input("p_name", "", "text", 'placeholder="예: 속눈썹펌 3회권"')) + `<div class="grid2">${field("총 횟수", input("p_total", 3, "number", 'min="1"'))}${field("만료일 (선택)", input("p_expire", "", "date"))}</div><button type="button" class="btn pri" data-act="savePass">저장</button>`);
+}
+function savePass() {
+  const c = cur(); if (!c) return;
+  const name = byId("p_name").value.trim(); if (!name) return alert("횟수권 이름을 입력해 주세요.");
+  const total = Math.max(1, Number(byId("p_total").value || 1)), expire = byId("p_expire").value;
+  const passes = [...(c.passes || []), { id: "p_" + newId(), name, total, remaining: total, expire }];
+  if (updateCust(c.id, { passes, passMemo: passText(passes), ...(expire ? { passExpire: expire } : {}) })) closeModal();
+}
+function adjustPass(i, d) {
+  const c = cur(), p = c?.passes?.[i]; if (!p) return;
+  const next = Math.max(0, Math.min(p.total, p.remaining + d)); if (next === p.remaining) return;
+  const passes = c.passes.map((x, k) => k === i ? { ...x, remaining: next } : x);
+  updateCust(c.id, { passes, passMemo: passText(passes) });
+}
+
+/* ───────── 사진 ───────── */
+async function compressImage(file, maxW = 1200) {
+  const url = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
+  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+  const scale = Math.min(1, maxW / Math.max(img.width, img.height));
+  const cv = document.createElement("canvas");
+  cv.width = Math.round(img.width * scale); cv.height = Math.round(img.height * scale);
+  const ctx = cv.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height); ctx.drawImage(img, 0, 0, cv.width, cv.height);
+  return cv.toDataURL("image/jpeg", 0.82);
+}
+let uploadCid = null;
+async function uploadPhotos(files) {
+  const c = getC(uploadCid); if (!c || !files?.length) return;
+  const list = Array.from(files);
+  try { let n = 0; for (const f of list) addMedia(c.id, { type: "photo", data: await compressImage(f, 1100), createdAt: Date.now() + n++ }); }
+  catch (_) { alert("사진을 읽지 못했습니다. JPG/PNG 파일을 선택해 주세요."); }
+}
+const refSrc = (ref, type) => legacyOrMedia(cur(), type).find(x => x.ref === ref)?.src;
+function deleteImage(ref, type) {
+  const c = cur(); if (!c || !confirm(type === "photo" ? "사진을 삭제할까요?" : "차트를 삭제할까요?")) return;
+  const [kind, key] = [ref[0], ref.slice(2)];
+  if (kind === "m") deleteDoc(doc(db, "customers", c.id, "media", key)).catch(writeFailed);
+  else { const f = type === "photo" ? "photos" : "customCharts"; updateCust(c.id, { [f]: c[f].filter((_, i) => i !== Number(key)) }); }
+}
+
+/* ───────── 차트 에디터 ───────── */
+let fsT = null, fsTool = "pen", fsDrawing = false, fsHistory = [], fsSize = 0.0028;
+// 기본 양식: NO · 날짜 · 관리내역 · 특이사항 · 확인
+function chartTemplate(c) {
+  const cv = document.createElement("canvas"); cv.width = 1200; cv.height = 1650;
+  const g = cv.getContext("2d"), top = 110, head = 60, rowH = 54, rows = 27;
+  const cols = [["NO",80],["날짜",130],["관리내역",470],["특이사항",340],["확인",140]];
+  g.fillStyle = "#fff"; g.fillRect(0, 0, 1200, 1650);
+  g.fillStyle = "#222"; g.textBaseline = "middle"; g.font = "700 34px sans-serif";
+  const tail = String(c.phone || "").replace(/[^0-9]/g, "").slice(-4);
+  g.fillText(`${c.name}${tail ? " " + tail : ""}`, 20, 58);
+  g.textAlign = "center"; g.font = "700 24px sans-serif";
+  const h = head + rows * rowH;
+  g.strokeStyle = "#888"; g.lineWidth = 1.5; g.beginPath();
+  let x = 20;
+  cols.forEach(([name, w]) => { g.fillText(name, x + w / 2, top + head / 2); g.moveTo(x, top); g.lineTo(x, top + h); x += w; });
+  g.moveTo(x, top); g.lineTo(x, top + h);
+  [0, ...Array.from({ length: rows + 1 }, (_, i) => head + i * rowH)].forEach(y => { g.moveTo(20, top + y); g.lineTo(x, top + y); });
+  g.stroke();
+  return cv.toDataURL("image/jpeg", 0.85);
+}
+function newChart() {
+  const c = cur(); if (!c) return;
+  const bg = chartTemplate(c);
+  const r = addMedia(c.id, { type: "chart", bg, merged: bg, date: todayStr(), createdAt: Date.now() });
+  if (r) openEditor({ cid: c.id, ref: "m:" + r.id, bg, merged: bg });
+}
+async function uploadChart(files) {
+  const c = getC(uploadCid); if (!c || !files?.length) return;
+  const bg = await compressImage(files[0], 1300);
+  const item = { type: "chart", bg, merged: bg, date: todayStr(), createdAt: Date.now() };
+  const r = addMedia(c.id, item);
+  if (r) openEditor({ cid: c.id, ref: "m:" + r.id, bg, merged: bg });
+}
+function openEditorByRef(ref) {
+  const c = cur(); if (!c) return;
+  const ch = ref[0] === "m" ? mediaCache.find(m => m.id === ref.slice(2)) : c.customCharts?.[Number(ref.slice(2))];
+  if (ch) openEditor({ cid: c.id, ref, ink: ch.ink, bg: ch.bg, merged: ch.merged || ch.bg, orig: ref[0] === "l" ? JSON.stringify(ch) : null });
+}
+function openEditor(t) {
+  fsT = t; fsHistory = [];
+  const img = byId("fsBgImg"), cv = byId("fsCanvas");
+  img.onload = () => { cv.width = img.naturalWidth; cv.height = img.naturalHeight; const g = cv.getContext("2d"); g.clearRect(0, 0, cv.width, cv.height);
+    if (t.ink) { const ink = new Image(); ink.onload = () => g.drawImage(ink, 0, 0, cv.width, cv.height); ink.src = t.ink; }
+  };
+  // 필기 층이 따로 저장된 차트는 원본 양식 위에 올려서, 지난 글씨도 지울 수 있게 한다
+  img.src = t.ink ? t.bg : (t.merged || t.bg);
+  setFsTool("pen"); byId("fsEditor").hidden = false;
+}
+function closeEditor() { byId("fsEditor").hidden = true; fsT = null; fsHistory = []; }
+function setFsTool(t) { fsTool = t; document.querySelectorAll("[data-tool]").forEach(b => b.classList.toggle("pri", b.dataset.tool === t)); }
+function pushUndo() { const cv = byId("fsCanvas"); if (!cv.width) return; fsHistory.push(cv.toDataURL("image/png")); if (fsHistory.length > 25) fsHistory.shift(); }
+function undo() {
+  if (!fsHistory.length) return;
+  const cv = byId("fsCanvas"), ctx = cv.getContext("2d"), img = new Image(), prev = fsHistory.pop();
+  img.onload = () => { ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; ctx.clearRect(0, 0, cv.width, cv.height); ctx.drawImage(img, 0, 0); };
+  img.src = prev;
+}
+function addText() {
+  const txt = prompt("차트 위에 넣을 메모/날짜/내용을 입력하세요:"); if (!txt) return;
+  pushUndo();
+  const cv = byId("fsCanvas"), ctx = cv.getContext("2d");
+  ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; ctx.fillStyle = byId("fsColor").value;
+  ctx.font = `700 ${Math.max(22, Math.round(cv.width * 0.024))}px "Malgun Gothic", sans-serif`;
+  ctx.fillText(txt, cv.width * 0.12, cv.height * 0.22);
+}
+function saveEditor() {
+  const t = fsT, c = t && getC(t.cid); if (!c) return;
+  const img = byId("fsBgImg"), out = document.createElement("canvas");
+  out.width = img.naturalWidth; out.height = img.naturalHeight;
+  const o = out.getContext("2d"); o.drawImage(img, 0, 0); o.drawImage(byId("fsCanvas"), 0, 0);
+  const merged = out.toDataURL("image/jpeg", 0.85);
+  if (t.ref[0] === "m") {
+    const data = { bg: t.bg, merged };
+    const clean = !!t.ink || t.merged === t.bg;
+    if (clean) { data.ink = byId("fsCanvas").toDataURL("image/png"); if (docBytes(data) > LIMIT) { data.ink = ""; data.bg = merged; } }
+    if (!fits(data)) return;
+    if (t.ref.slice(2) && mediaCache.some(m => m.id === t.ref.slice(2))) updateDoc(doc(db, "customers", t.cid, "media", t.ref.slice(2)), data).catch(writeFailed);
+    else setDoc(doc(db, "customers", t.cid, "media", t.ref.slice(2)), { type: "chart", ...data, date: todayStr(), createdAt: Date.now() }, { merge: true }).catch(writeFailed);
+  } else {
+    const i = (c.customCharts || []).findIndex(x => JSON.stringify(x) === t.orig);
+    if (i < 0) return alert("다른 기기에서 차트가 변경되었습니다. 다시 열어주세요.");
+    const next = c.customCharts.map((x, k) => k === i ? { ...x, bg: t.bg, merged } : x);
+    if (docBytes({ ...c, customCharts: next }) <= LIMIT) updateCust(c.id, { customCharts: next });
+    else {
+      // 용량 초과: 새 저장소에 올라간 것을 확인한 뒤에만 기존 항목을 정리
+      const r = addMedia(c.id, { type: "chart", bg: t.bg, merged, date: c.customCharts[i].date || todayStr(), createdAt: Date.now() });
+      if (!r) return;
+      r.done.then(() => { const now = getC(t.cid); updateCust(t.cid, { customCharts: now.customCharts.filter(x => JSON.stringify(x) !== t.orig) }); }).catch(() => {});
+    }
+  }
+  closeEditor();
+}
+
+/* ───────── 동의서 (서식 4종 · 모든 입력 항목 저장) ───────── */
+const FORMS = {
+  "제1호 문신행위 동의서": [["f1Birth","생년월일","text","YYYY-MM-DD"],["f1Area","시술부위","text","예: 눈썹, 입술"],["f1c1","문신행위 방법·과정 설명을 들었습니다.","check"],["f1c2","부작용·후유증·사후관리 설명을 들었습니다.","check"],["f1c3","전후 유의사항 설명을 들었습니다.","check"],["f1c4","자발적 의사에 따른 시술에 동의합니다.","check"],["f1c5","개인정보 수집·이용 및 보관에 동의합니다.","check"]],
+  "제2호 문신행위 기록지": [["f2Shop","상호","text"],["f2DateArea","시술일·부위","text"],["f2Needle","바늘 정보","text"],["f2Dye","염료 정보","text"]],
+  "제3호 미성년자 문신행위 동의서": [["f3GuardName","보호자 성명","text"],["f3GuardRel","보호자 연락처/관계","text"],["f3c1","신분증 및 가족관계증명서 확인","check"]],
+  "제4호 이용자 건강상태 확인서": [["f4Allergy","질환/알레르기 여부","text","해당없음 / 금속 등"],["f4c1","알레르기 및 이상반응 이력 확인","check"],["f4c2","감염병·복용약물·음주 여부 확인","check"]]
+};
+let sigDirty = false, consentCid = null, consentIdx = null;
+function consentFields(type) {
+  byId("consentFields").innerHTML = FORMS[type].map(([id, label, kind, ph]) => kind === "check" ? `<label class="check"><input id="${id}" type="checkbox">${label}</label>` : field(label, input(id, id === "f2Shop" ? "끌레르뷰티" : "", "text", `placeholder="${ph || ""}"`))).join("");
+}
+function openConsentForm() {
+  const c = cur(); if (!c) return;
+  consentCid = c.id; sigDirty = false;
+  openModal(mhead("동의서 작성 · " + esc(c.name)) + field("서식 선택", select("formType", Object.keys(FORMS).map(k => [k, "서식 " + k]), Object.keys(FORMS)[0])) + `<div id="consentFields"></div><div class="muted">이용자/보호자 서명</div><canvas id="sigUser" class="sig" width="440" height="105"></canvas><div class="between" style="margin-top:8px"><button type="button" class="btn sm" data-act="clearSig">서명 지우기</button><button type="button" class="btn pri" data-act="saveConsent">서식 저장</button></div>`);
+  consentFields(Object.keys(FORMS)[0]);
+  const cv = byId("sigUser"), ctx = cv.getContext("2d"); let down = false;
+  const pos = (e) => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * (cv.width / r.width), y: (e.clientY - r.top) * (cv.height / r.height) }; };
+  cv.onpointerdown = (e) => { down = true; sigDirty = true; cv.setPointerCapture(e.pointerId); const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); e.preventDefault(); };
+  cv.onpointermove = (e) => { if (!down) return; const p = pos(e); ctx.lineWidth = 2.4; ctx.lineCap = "round"; ctx.strokeStyle = "#222"; ctx.lineTo(p.x, p.y); ctx.stroke(); e.preventDefault(); };
+  cv.onpointerup = cv.onpointercancel = () => { down = false; };
+}
+function saveConsent() {
+  const c = getC(consentCid); if (!c) return;
+  if (!sigDirty) return alert("서명을 입력해 주세요.");
+  const t = byId("formType").value;
+  const items = FORMS[t].map(([id, label, kind]) => ({ id, label, value: kind === "check" ? byId(id).checked : byId(id).value.trim() }));
+  if (items.some(x => x.value === false) && !confirm("체크하지 않은 항목이 있습니다. 그대로 저장할까요?")) return;
+  const v = (id) => items.find(x => x.id === id)?.value || "-";
+  const summary = t.startsWith("제1호") ? `부위:${v("f1Area")}` : t.startsWith("제2호") ? `바늘:${v("f2Needle")} · 염료:${v("f2Dye")}` : t.startsWith("제3호") ? `보호자:${v("f3GuardName")}` : `알레르기:${v("f4Allergy")}`;
+  const rec = { formType: t, date: todayStr(), summary, userSig: byId("sigUser").toDataURL("image/png"), items };
+  if (updateCust(c.id, { consents: [rec, ...(c.consents || [])] })) closeModal();
+}
+function viewConsent(i) {
+  const c = cur(), it = c?.consents?.[i]; if (!it) return;
+  consentCid = c.id; consentIdx = JSON.stringify(it);
+  openModal(mhead(esc(it.formType)) + `<div class="muted">${esc(c.name)} · ${esc(it.date)}</div>` +
+    (it.items ? it.items.map(x => `<div class="li"><span>${esc(x.label)}</span><b>${x.value === true ? "확인" : x.value === false ? "미확인" : esc(x.value || "-")}</b></div>`).join("") : `<p>${esc(it.summary)}</p><div class="alert">이전 버전에서 작성한 서식이라 요약과 서명만 저장되어 있습니다.</div>`) +
+    (it.userSig ? `<p class="muted">서명</p><img src="${esc(it.userSig)}" alt="서명" style="max-width:100%;border:1px solid var(--line);border-radius:8px;background:#fff">` : "") +
+    `<div class="between" style="margin-top:12px"><button type="button" class="btn bad" data-act="delConsent">삭제</button></div>`);
+}
+function deleteConsent() {
+  const c = getC(consentCid); if (!c || !confirm("서식을 삭제할까요?")) return;
+  if (updateCust(c.id, { consents: c.consents.filter(x => JSON.stringify(x) !== consentIdx) })) closeModal();
+}
+
+/* ───────── 설정 · 백업 · 엑셀 ───────── */
+const rulesText = (uid) => `rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /customers/{document=**} {
+      allow read, write: if request.auth != null
+        && request.auth.uid == "${uid}";
+    }
+  }
+}`;
+function openSettings() {
+  const user = auth?.currentUser;
+  const pending = JSON.parse(lsGet(UNSYNCED) || "[]");
+  openModal(mhead("백업 · 설정") +
+    (pending.length ? `<div class="alert" style="margin-bottom:12px">이전 버전에서 서버에 올라가지 못하고 이 기기에만 남은 고객 ${pending.length}명이 있습니다. <button type="button" class="btn sm" data-act="exportPending">파일로 받기</button></div>` : "") +
+    `<h3>JSON 백업 / 복원</h3><p class="muted">백업 파일에는 고객 개인정보와 서명이 들어 있으니 안전한 곳에 보관하세요.</p><div class="row"><button type="button" class="btn pri" data-act="export">JSON 백업 다운로드</button><label class="btn">JSON 백업 복원<input id="jsonRestoreInput" type="file" accept=".json"></label></div>
+    <h3 style="margin-top:20px">고객 엑셀 일괄 불러오기</h3><p class="muted">첫 줄에 고객명(이름), 연락처, 메모, 포인트, 정액금, 예약금, 횟수권 열 제목이 있으면 자동 등록합니다. 같은 이름+연락처는 건너뜁니다.</p><label class="btn">엑셀 파일 선택<input id="excelImportInput" type="file" accept=".xlsx,.xls,.csv"></label><div id="excelImportStatus" class="muted" style="margin-top:8px"></div>
+    <h3 style="margin-top:20px">로그인 · 보안</h3>` +
+    (user ? `<p>${esc(user.email)} 로그인 중</p><div class="muted">Firebase 콘솔 → Firestore Database → 규칙에 아래 내용을 게시하면 이 계정만 고객 정보를 볼 수 있습니다. 게시 전에 기존 규칙을 복사해 두세요.</div><pre>${esc(rulesText(user.uid))}</pre><button type="button" class="btn" data-act="logout">로그아웃</button>`
+      : `<div class="alert" style="margin-bottom:10px">로그인 없이 데이터가 열리고 있습니다. Firebase 콘솔의 Authentication에서 이메일/비밀번호를 사용 설정하고 사용자를 추가한 뒤 여기서 로그인하세요.</div>${loginFields("s_")}<button type="button" class="btn pri" data-act="login" data-prefix="s_">로그인</button><div id="s_err" class="muted"></div>`));
+}
+const loginFields = (p) => field("이메일", input(p + "email", "", "email", 'autocomplete="username"')) + field("비밀번호", input(p + "pw", "", "password", 'autocomplete="current-password"'));
+function showLogin() {
+  closeModal(); closeEditor();
+  byId("login").hidden = false;
+  if (!byId("l_email")) byId("loginBox").innerHTML = `<h2>끌레르뷰티</h2><p class="muted">고객 정보 보호를 위해 로그인해 주세요. 기기마다 처음 한 번만 필요합니다.</p>${loginFields("l_")}<button type="button" class="btn pri" style="width:100%" data-act="login" data-prefix="l_">로그인</button><div id="l_err" class="muted" role="alert" style="margin-top:8px"></div>`;
+}
+async function login(p) {
+  const err = byId(p + "err"); err.textContent = "확인 중...";
+  try {
+    await signInWithEmailAndPassword(auth, byId(p + "email").value.trim(), byId(p + "pw").value);
+    lsSet(AUTH_FLAG, "1"); err.textContent = "";
+    if (p === "s_") setTimeout(openSettings, 300);
+  } catch (e) {
+    err.textContent = e.code === "auth/operation-not-allowed" || e.code === "auth/configuration-not-found" ? "Firebase 콘솔에서 이메일/비밀번호 로그인을 먼저 사용 설정해 주세요." : e.code === "auth/network-request-failed" ? "인터넷 연결을 확인해 주세요." : "이메일 또는 비밀번호를 확인해 주세요.";
+  }
+}
+async function logout() {
+  if (!confirm("로그아웃할까요?")) return;
+  lsDel(CACHE); await signOut(auth); location.reload();
+}
+function download(name, data) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+  a.download = name; a.click();
+}
+async function exportBackup() {
+  if (!loaded) alert("아직 서버에서 불러오기 전이라 이 기기에 저장된 내용으로 백업합니다.");
+  const out = []; let missed = 0;
+  for (const c of customers) {
     try {
-      const cached = JSON.parse(localStorage.getItem("glowlog_local_cache") || "[]");
-      if (Array.isArray(cached) && cached.length) customers = cached;
-    } catch (_) {}
-
-    let db = null, customersCol = null;
-    try {
-      db = getFirestore(initializeApp(firebaseConfig));
-      customersCol = collection(db, "customers");
-    } catch (_) {
-      byId("syncBadge").textContent = "오프라인 모드";
+      const s = await getDocs(collection(db, "customers", c.id, "media"));
+      if (s.metadata?.fromCache) missed++;
+      out.push(s.docs.length ? { ...c, _media: s.docs.map(d => d.data()) } : c);
+    } catch (_) { missed++; out.push(c); }
+  }
+  download(`clairbeauty-backup-${todayStr()}.json`, out);
+  if (missed) alert(`${missed}명은 새 방식으로 저장한 사진·차트를 서버에서 확인하지 못했습니다. 인터넷 연결 후 다시 백업해 주세요.`);
+}
+const dupKey = (name, phone) => `${String(name || "").trim()}|${String(phone || "").replace(/[^0-9]/g, "")}`;
+async function restoreBackup(files) {
+  const file = files?.[0]; if (!file) return;
+  try {
+    const list = JSON.parse(await file.text());
+    if (!Array.isArray(list)) return alert("올바른 JSON 백업 파일이 아닙니다.");
+    if (!confirm(`${list.length}명의 백업 데이터를 불러올까요? (이미 있는 이름+연락처는 건너뜁니다)`)) return;
+    const keys = new Set(customers.map(c => dupKey(c.name, c.phone)));
+    let added = 0, tooBig = 0;
+    for (const item of list) {
+      const name = String(item.name || "").trim(); if (!name) continue;
+      const key = dupKey(name, item.phone); if (keys.has(key)) continue;
+      keys.add(key);
+      const { id: _id, _media, createdAt: _c, ...payload } = item;
+      if (docBytes(payload) > LIMIT) { tooBig++; continue; }
+      const id = createCust(payload);
+      (_media || []).forEach(m => addMedia(id, m));
+      added++;
     }
-
-    const CHO = ["ㄱ","ㄲ","ㄴ","ㄷ","ㄸ","ㄹ","ㅁ","ㅂ","ㅃ","ㅅ","ㅆ","ㅇ","ㅈ","ㅉ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
-    const toChosung = (str) => [...str].map(ch => {
-      const c = ch.charCodeAt(0) - 0xAC00;
-      return (c >= 0 && c <= 11171) ? CHO[Math.floor(c / 588)] : ch;
-    }).join("");
-
-    function formatPassSummary(c) {
-      const passes = Array.isArray(c.passes) ? c.passes : [];
-      if (!passes.length) return c.passMemo || "미사용";
-      return passes.map(p => `${p.name} ${p.remaining}/${p.total}회`).join(", ");
-    }
-
-    function buildSpecTags(v) {
-      const tags = [];
-      if (v.rod) tags.push(`롯드: ${v.rod}`);
-      if (v.lash) tags.push(`래쉬: ${v.lash}`);
-      if (v.pigment) tags.push(`색소: ${v.pigment}`);
-      if (v.needle) tags.push(`니들: ${v.needle}`);
-      const html = tags.length ? `<div class="spec-tags">${tags.map(t => `<span class="spec-tag">${esc(t)}</span>`).join("")}</div>` : "";
-      const note = v.note ? `<div class="muted" style="margin-top:6px; white-space:pre-line;">${esc(v.note)}</div>` : "";
-      return html + note;
-    }
-
-    window.openSettingsModal = () => {
-      byId("excelImportStatus").textContent = "";
-      byId("settingsModal").style.display = "flex";
-    };
-    window.closeSettingsModal = () => {
-      byId("settingsModal").style.display = "none";
-    };
-
-    /* 엑셀(.xlsx/.xls/.csv) 일괄 불러오기 */
-    const cleanNum = (v) => Number(String(v ?? "").replace(/[^0-9.-]/g, "")) || 0;
-    const pickField = (row, keys) => {
-      const entries = Object.entries(row);
-      for (const k of keys) {
-        const hit = entries.find(([ek]) => ek.replace(/\s+/g, "").toLowerCase() === k.toLowerCase());
-        if (hit && String(hit[1] ?? "").trim() !== "") return String(hit[1]).trim();
-      }
-      for (const k of keys) {
-        const hit = entries.find(([ek]) => ek.replace(/\s+/g, "").toLowerCase().includes(k.toLowerCase()));
-        if (hit && String(hit[1] ?? "").trim() !== "") return String(hit[1]).trim();
-      }
-      return "";
-    };
-
-    window.importExcelCustomers = async (files) => {
-      const file = files?.[0];
-      if (!file) return;
-      const status = byId("excelImportStatus");
-      if (typeof XLSX === "undefined") {
-        status.textContent = "엑셀 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 새로고침(F5) 해주세요.";
-        return;
-      }
-      status.textContent = "엑셀 파일을 읽는 중...";
-      try {
-        const buf = await file.arrayBuffer();
-        const wb = XLSX.read(buf, { type: "array" });
-        const ws = wb.Sheets[wb.SheetNames[0]];
-        const rows = XLSX.utils.sheet_to_json(ws, { defval: "" });
-        if (!rows.length) {
-          status.textContent = "엑셀에 등록할 고객 행이 없습니다.";
-          return;
-        }
-
-        const existingKeys = new Set(customers.map(c => `${(c.name || "").trim()}|${(c.phone || "").replace(/[^0-9]/g, "")}`));
-        let added = 0, skipped = 0;
-        const newLocal = [];
-
-        for (const row of rows) {
-          const name = pickField(row, ["고객명", "이름", "성함", "고객이름", "name"]);
-          if (!name) continue;
-          const phone = pickField(row, ["연락처", "전화번호", "휴대폰", "핸드폰", "전화", "phone", "tel"]);
-          const key = `${name}|${phone.replace(/[^0-9]/g, "")}`;
-          if (existingKeys.has(key)) { skipped++; continue; }
-          existingKeys.add(key);
-
-          const genderRaw = pickField(row, ["성별", "gender"]);
-          const gender = (genderRaw.includes("남") || genderRaw.toUpperCase() === "M" || genderRaw === "♂") ? "♂" : "♀";
-          const payload = {
-            name,
-            gender,
-            phone,
-            points: cleanNum(pickField(row, ["포인트", "point", "적립금"])),
-            balance: cleanNum(pickField(row, ["정액금", "정액권", "잔액", "선불금", "balance"])),
-            deposit: cleanNum(pickField(row, ["예약금", "deposit"])),
-            passMemo: pickField(row, ["횟수권", "횟수권메모", "이용권", "pass"]),
-            balanceExpire: pickField(row, ["정액금만료일", "정액권만료일"]),
-            passExpire: pickField(row, ["횟수권만료일", "만료일"]),
-            memo: pickField(row, ["고객메모", "메모", "특이사항", "비고", "관리내용", "memo", "note"]),
-            photos: [],
-            passes: [],
-            visits: [],
-            consents: [],
-            customCharts: []
-          };
-
-          if (db && customersCol) {
-            const ref = await addDoc(customersCol, { ...payload, createdAt: serverTimestamp() });
-            newLocal.push({ id: ref.id, ...payload });
-          } else {
-            newLocal.push({ id: "local_" + Date.now() + "_" + added, ...payload });
-          }
-          added++;
-          if (added % 10 === 0) status.textContent = `업로드 중... (${added}명 완료)`;
-        }
-
-        if (newLocal.length) {
-          customers = [...newLocal, ...customers];
-          persist();
-          renderAll();
-        }
-        status.textContent = `완료! 신규 ${added}명 등록됨 (중복 ${skipped}명 건너뜀)`;
-      } catch (err) {
-        console.error(err);
-        status.textContent = "오류가 발생했습니다. 파일 형식(.xlsx/.csv)을 확인해 주세요.";
-      } finally {
-        byId("excelImportInput").value = "";
-      }
-    };
-
-    window.restoreJsonBackup = async (files) => {
-      const file = files?.[0];
-      if (!file) return;
-      try {
-        const list = JSON.parse(await file.text());
-        if (!Array.isArray(list)) return alert("올바른 JSON 백업 파일이 아닙니다.");
-        if (!confirm(`${list.length}명의 백업 데이터를 불러올까요?`)) return;
-        const existingKeys = new Set(customers.map(c => `${(c.name || "").trim()}|${(c.phone || "").replace(/[^0-9]/g, "")}`));
-        let added = 0;
-        for (const item of list) {
-          const name = String(item.name || "").trim();
-          if (!name) continue;
-          const phone = String(item.phone || "").trim();
-          const key = `${name}|${phone.replace(/[^0-9]/g, "")}`;
-          if (existingKeys.has(key)) continue;
-          existingKeys.add(key);
-          const { id: _id, ...payload } = item;
-          if (db && customersCol) {
-            await addDoc(customersCol, { ...payload, createdAt: serverTimestamp() });
-          } else {
-            customers.unshift({ id: "local_" + Date.now() + "_" + added, ...payload });
-          }
-          added++;
-        }
-        persist();
-        renderAll();
-        alert(`복원 완료! ${added}명 추가되었습니다.`);
-      } catch (_) {
-        alert("백업 파일을 읽지 못했습니다.");
-      } finally {
-        byId("jsonRestoreInput").value = "";
-      }
-    };
-
-    window.switchTab = (tab) => {
-      activeTab = tab;
-      ["home","booking","customers","sales"].forEach(t => {
-        byId(t + "View").style.display = (t === tab) ? "block" : "none";
-        byId("nav-" + t).classList.toggle("active", t === tab);
+    render(); alert(`복원 완료! ${added}명 추가되었습니다.` + (tooBig ? `\n용량이 커서 건너뛴 고객 ${tooBig}명` : ""));
+  } catch (e) { console.error(e); alert("백업 파일을 읽지 못했습니다."); }
+}
+const cleanNum = (v) => Number(String(v ?? "").replace(/[^0-9.-]/g, "")) || 0;
+const pickField = (row, keys) => {
+  const entries = Object.entries(row);
+  for (const exact of [true, false]) for (const k of keys) {
+    const hit = entries.find(([ek]) => { const e = ek.replace(/\s+/g, "").toLowerCase(); return exact ? e === k.toLowerCase() : e.includes(k.toLowerCase()); });
+    if (hit && String(hit[1] ?? "").trim() !== "") return String(hit[1]).trim();
+  }
+  return "";
+};
+async function importExcel(files) {
+  const file = files?.[0]; if (!file) return;
+  const status = byId("excelImportStatus");
+  if (typeof XLSX === "undefined") { status.textContent = "엑셀 라이브러리를 불러오지 못했습니다. 인터넷 연결 확인 후 새로고침 해주세요."; return; }
+  if (!loaded) { status.textContent = "고객 목록을 서버에서 불러온 뒤 다시 시도해 주세요. (중복 등록 방지)"; return; }
+  status.textContent = "엑셀 파일을 읽는 중...";
+  try {
+    const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
+    if (!rows.length) { status.textContent = "엑셀에 등록할 고객 행이 없습니다."; return; }
+    const keys = new Set(customers.map(c => dupKey(c.name, c.phone)));
+    let added = 0, skipped = 0;
+    for (const row of rows) {
+      const name = pickField(row, ["고객명", "이름", "성함", "고객이름", "name"]); if (!name) continue;
+      const phone = pickField(row, ["연락처", "전화번호", "휴대폰", "핸드폰", "전화", "phone", "tel"]);
+      const key = dupKey(name, phone);
+      if (keys.has(key)) { skipped++; continue; }
+      keys.add(key);
+      const g = pickField(row, ["성별", "gender"]);
+      const birth = normBirth(pickField(row, ["생년월일", "생일", "birth"])) || "";
+      createCust({
+        name, gender: (g.includes("남") || g.toUpperCase() === "M" || g === "♂") ? "♂" : "♀", phone, birth,
+        points: cleanNum(pickField(row, ["포인트", "point", "적립금"])),
+        balance: cleanNum(pickField(row, ["정액금", "정액권", "잔액", "선불금", "balance"])),
+        deposit: cleanNum(pickField(row, ["예약금", "deposit"])),
+        passMemo: pickField(row, ["횟수권", "횟수권메모", "이용권", "pass"]),
+        balanceExpire: pickField(row, ["정액금만료일", "정액권만료일"]),
+        passExpire: pickField(row, ["횟수권만료일", "만료일"]),
+        memo: pickField(row, ["고객메모", "메모", "특이사항", "비고", "관리내용", "memo", "note"]),
+        photos: [], passes: [], visits: [], consents: [], customCharts: []
       });
-      document.querySelectorAll(".desktop-nav button").forEach((b, i) => {
-        b.classList.toggle("active", ["home","booking","customers","sales"][i] === tab);
-      });
-      byId("detailView").style.display = "none";
-      if (tab === "sales" && !byId("salesStart").value) {
-        setSalesRange("today");
-      } else {
-        renderAll();
-      }
-    };
-
-    window.backFromDetail = () => {
-      currentId = null;
-      byId("detailView").style.display = "none";
-      switchTab(activeTab === "home" ? "customers" : activeTab);
-    };
-
-    function getExpiringItems() {
-      const now = new Date(todayStr() + "T00:00:00");
-      const bal = [], pass = [];
-      customers.forEach(c => {
-        if (c.balanceExpire) {
-          const d = Math.round((new Date(c.balanceExpire + "T00:00:00") - now) / 86400000);
-          if (d >= 0 && d <= 30) bal.push({ c, date: c.balanceExpire, days: d, label: "정액금" });
-        }
-        if (c.passExpire) {
-          const d = Math.round((new Date(c.passExpire + "T00:00:00") - now) / 86400000);
-          if (d >= 0 && d <= 30) pass.push({ c, date: c.passExpire, days: d, label: "횟수권" });
-        }
-        (c.passes || []).forEach(p => {
-          if (!p.expire || p.remaining <= 0) return;
-          const d = Math.round((new Date(p.expire + "T00:00:00") - now) / 86400000);
-          if (d >= 0 && d <= 30) pass.push({ c, date: p.expire, days: d, label: `횟수권(${p.name})` });
-        });
-      });
-      return { bal, pass };
+      added++;
     }
+    render(); status.textContent = `완료! 신규 ${added}명 등록됨 (중복 ${skipped}명 건너뜀)`;
+  } catch (err) { console.error(err); status.textContent = "오류가 발생했습니다. 파일 형식(.xlsx/.csv)을 확인해 주세요."; }
+}
 
-    function renderHome() {
-      const today = todayStr();
-      byId("homeCustBadge").textContent = customers.length;
-      const list = [];
-      customers.forEach(c => (c.visits || []).filter(v => v.kind === "예약" && v.date === today).forEach(v => list.push({ c, v })));
-      list.sort((a, b) => (a.v.time || "").localeCompare(b.v.time || ""));
-      byId("todayCount").textContent = list.length;
-      byId("todayList").innerHTML = list.length
-        ? list.map(({ c, v }) => `<div class="cust-card" onclick="openDetail('${c.id}')"><div><strong>${esc(v.time || "")} · ${esc(c.name)}</strong><div class="muted">${esc(v.service || "예약")}</div></div><span class="badge">예약</span></div>`).join("")
-        : `<div class="muted">오늘 예정된 예약이 없습니다.</div>`;
-      const exp = getExpiringItems();
-      byId("expBalanceCnt").textContent = exp.bal.length;
-      byId("expPassCnt").textContent = exp.pass.length;
+/* ───────── 이벤트 ───────── */
+const ACT = {
+  nav: (d) => go(d.to), settings: openSettings, reload: () => location.reload(), close: closeModal, alerts: openAlerts,
+  pickFile: () => { uploadCid = currentId; },
+  newCust: () => openCustomerForm(false), editCust: () => openCustomerForm(true), saveCust: saveCustomer, delCust: deleteCustomer,
+  cust: (d) => openDetail(d.id), back: () => { currentId = null; render(); },
+  filter: (d) => { S.filter = d.f; render(); }, detailTab: (d) => { S.detailTab = d.tab; renderDetailInto(); },
+  newBooking: (d) => openVisitForm({ kind: "예약", cid: d.id, date: d.date || (S.route === "booking" ? S.date : todayStr()), time: d.time }),
+  newSale: (d) => openVisitForm({ kind: "매출", cid: d.id }),
+  saleFromBooking: (d) => openVisitForm({ kind: "매출", cid: d.id, from: Number(d.i) }),
+  editVisit: (d) => openVisitForm({ cid: d.id, index: Number(d.i) }),
+  appt: (d) => openAppt(d.id, Number(d.i)), status: (d) => setStatus(d.s),
+  delAppt: () => { const c = getC(apptRef.cid); if (c) removeVisit(c, apptRef.orig); },
+  saveVisit, delVisit: () => removeVisit(formCustomer(), visitForm.orig),
+  openDay: (d) => { S.date = d.date; S.month = d.date.slice(0, 7); S.bookMode = "day"; S.route = "booking"; render(); },
+  pickDate: (d) => { S.date = d.date; S.month = d.date.slice(0, 7); S.bookMode = "day"; render(); },
+  month: (d) => { const [y, m] = S.month.split("-").map(Number); S.month = fmtDate(new Date(y, m - 1 + Number(d.d), 1)).slice(0, 7); S.date = S.month === todayStr().slice(0, 7) ? todayStr() : S.month + "-01"; render(); },
+  bookMode: (d) => { S.bookMode = d.mode; render(); }, bookingList: openBookingList,
+  salesTab: (d) => { S.salesTab = d.tab; render(); }, period: (d) => { S.period = d.p; render(); },
+  addPass: openPassForm, savePass, pass: (d) => adjustPass(Number(d.i), Number(d.d)),
+  preview: (d) => { byId("previewImg").src = refSrc(d.ref, "photo"); byId("preview").hidden = false; },
+  previewChart: (d) => { byId("previewImg").src = refSrc(d.ref, "chart"); byId("preview").hidden = false; },
+  closePreview: () => { byId("preview").hidden = true; },
+  delPhoto: (d) => deleteImage(d.ref, "photo"), delChart: (d) => deleteImage(d.ref, "chart"), editChart: (d) => openEditorByRef(d.ref),
+  fsClose: closeEditor, fsSave: saveEditor, fsUndo: undo, fsText: addText, tool: (d) => setFsTool(d.tool),
+  newChart, penColor: (d) => { byId("fsColor").value = d.c; setFsTool("pen"); },
+  penSize: (d) => { fsSize = Number(d.w); document.querySelectorAll('[data-act="penSize"]').forEach(b => b.classList.toggle("pri", b.dataset.w === d.w)); setFsTool("pen"); },
+  newConsent: openConsentForm, saveConsent, viewConsent: (d) => viewConsent(Number(d.i)), delConsent: deleteConsent,
+  clearSig: () => { const cv = byId("sigUser"); cv.getContext("2d").clearRect(0, 0, cv.width, cv.height); sigDirty = false; },
+  export: exportBackup, exportPending: () => download(`clairbeauty-unsynced-${todayStr()}.json`, JSON.parse(lsGet(UNSYNCED) || "[]")),
+  login: (d) => login(d.prefix), logout,
+  dismiss: () => { byId("banner").hidden = true; }
+};
+document.addEventListener("click", (e) => {
+  const el = e.target.closest("[data-act]");
+  if (el) ACT[el.dataset.act]?.(el.dataset);
+  else if (e.target === byId("modal")) { /* 작성 중 실수로 닫히지 않도록 바깥 클릭은 무시 */ }
+});
+function onSearch(e) {
+  const id = e.target.id;
+  if (id !== "searchInput" && id !== "topSearch") return;
+  S.q = e.target.value;
+  if (id === "topSearch") { if (S.route !== "customers") { S.route = "customers"; S.filter = "전체"; } const s = byId("searchInput"); if (s) s.value = S.q; }
+  if (S.route === "customers") render();
+}
+document.addEventListener("input", onSearch);
+document.addEventListener("change", (e) => {
+  const t = e.target;
+  if (t.id === "custSort") { S.sort = t.value; render(); }
+  else if (t.id === "salesStart" || t.id === "salesEnd") { const [s, en] = periodRange(); S.start = s; S.end = en; S.period = "custom"; if (t.value) S[t.id === "salesStart" ? "start" : "end"] = t.value; render(); }
+  else if (t.classList.contains("s-type")) { t.checked ? S.cats.add(t.value) : S.cats.delete(t.value); render(); }
+  else if (t.id === "v_pay" || t.id === "v_cust") syncPassOptions();
+  else if (t.id === "formType") consentFields(t.value);
+  else if (t.id === "quickPhotoInput") uploadPhotos(t.files).finally(() => { t.value = ""; });
+  else if (t.id === "customChartInput") uploadChart(t.files).finally(() => { t.value = ""; });
+  else if (t.id === "jsonRestoreInput") restoreBackup(t.files).finally(() => { t.value = ""; });
+  else if (t.id === "excelImportInput") importExcel(t.files).finally(() => { t.value = ""; });
+  else if (t.id === "fsBgInput" && t.files.length && fsT) compressImage(t.files[0], 1300).then(bg => { openEditor({ ...fsT, bg, merged: bg }); t.value = ""; });
+});
+addEventListener("resize", () => { const d = device(); if (d !== dev) { dev = d; renderShell(); render(); } });
+(() => {
+  const cv = byId("fsCanvas"), ctx = cv.getContext("2d");
+  const pos = (e) => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * (cv.width / r.width), y: (e.clientY - r.top) * (cv.height / r.height) }; };
+  let penSeen = false;
+  cv.addEventListener("pointerdown", (e) => { if (e.pointerType === "pen") penSeen = true; else if (penSeen && e.pointerType === "touch") return; if (fsDrawing !== false) return; pushUndo(); fsDrawing = e.pointerId; const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); e.preventDefault(); });
+  cv.addEventListener("pointermove", (e) => {
+    if (fsDrawing !== e.pointerId) return;
+    const p = pos(e); ctx.lineCap = "round"; ctx.lineJoin = "round";
+    if (fsTool === "erase") { ctx.globalCompositeOperation = "destination-out"; ctx.globalAlpha = 1; ctx.lineWidth = Math.max(24, cv.width * 0.03); }
+    else if (fsTool === "hi") { ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 0.28; ctx.strokeStyle = "#fde047"; ctx.lineWidth = Math.max(22, cv.width * 0.028); }
+    else { ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; ctx.strokeStyle = byId("fsColor").value; ctx.lineWidth = Math.max(2, cv.width * fsSize); }
+    ctx.lineTo(p.x, p.y); ctx.stroke(); e.preventDefault();
+  });
+  ["pointerup","pointercancel"].forEach(n => addEventListener(n, (e) => { if (fsDrawing === e.pointerId) { fsDrawing = false; ctx.globalAlpha = 1; } }));
+})();
+
+/* ───────── 시작 · 실시간 동기화 ───────── */
+function subscribe() {
+  dataUnsub?.();
+  dataUnsub = onSnapshot(query(customersCol, orderBy("createdAt", "desc")), { includeMetadataChanges: true }, (snap) => {
+    byId("login").hidden = true;
+    const { fromCache, hasPendingWrites } = snap.metadata;
+    S.sync = hasPendingWrites ? "저장 대기 중" : fromCache ? "오프라인 캐시" : "실시간 동기화됨";
+    if (!(snap.empty && fromCache)) {
+      customers = snap.docs.map(d => ({ ...d.data(), id: d.id }));
+      if (!fromCache) loaded = true;
+      persist();
     }
-
-    window.openExpiringModal = () => {
-      const { bal, pass } = getExpiringItems();
-      const all = [...bal, ...pass].sort((a, b) => a.days - b.days);
-      byId("expList").innerHTML = all.length
-        ? all.map(x => `<div class="cust-card" onclick="document.getElementById('expModal').style.display='none'; openDetail('${x.c.id}')"><div><strong>${esc(x.c.name)} · ${esc(x.label)}</strong><div class="muted">만료일: ${x.date} (D-${x.days})</div></div><span class="badge">임박</span></div>`).join("")
-        : `<div class="muted">30일 이내 만료 예정인 선불권이 없습니다.</div>`;
-      byId("expModal").style.display = "flex";
-    };
-
-    window.bookingBack = () => bookingMode === "day" ? (bookingMode = "month", renderBooking()) : switchTab("home");
-    window.toggleBookingMode = () => { bookingMode = bookingMode === "month" ? "day" : "month"; renderBooking(); };
-    window.shiftMonth = (delta) => { calMonth += delta; if (calMonth < 0) { calMonth = 11; calYear--; } if (calMonth > 11) { calMonth = 0; calYear++; } renderBooking(); };
-    window.openDaySchedule = (d) => { selectedDate = d; bookingMode = "day"; switchTab("booking"); };
-    window.toggleBookingList = () => {
-      const el = byId("bookingListWrap");
-      el.style.display = el.style.display === "none" ? "block" : "none";
-      const all = [];
-      customers.forEach(c => (c.visits || []).filter(v => v.kind === "예약").forEach(v => all.push({ c, v })));
-      all.sort((a, b) => (b.v.date + (b.v.time || "")).localeCompare(a.v.date + (a.v.time || "")));
-      el.innerHTML = all.length ? all.map(({ c, v }) => `<div class="cust-card" onclick="openDetail('${c.id}')"><div><strong>${esc(c.name)} · ${esc(v.service)}</strong><div class="muted">${esc(v.date)} ${esc(v.time || "")}</div></div><span class="badge">예약</span></div>`).join("") : `<div class="muted">예약이 없습니다.</div>`;
-    };
-
-    function renderBooking() {
-      byId("bookingMonthPane").style.display = bookingMode === "month" ? "block" : "none";
-      byId("bookingDayPane").style.display = bookingMode === "day" ? "block" : "none";
-      byId("btnToggleMonth").textContent = bookingMode === "month" ? "일간" : "월간";
-
-      if (bookingMode === "month") {
-        byId("calTitle").textContent = `${calYear}년 ${calMonth + 1}월`;
-        const firstDow = new Date(calYear, calMonth, 1).getDay();
-        const lastDay = new Date(calYear, calMonth + 1, 0).getDate();
-        const counts = {};
-        customers.forEach(c => (c.visits || []).filter(v => v.kind === "예약").forEach(v => { counts[v.date] = (counts[v.date] || 0) + 1; }));
-        const today = todayStr();
-        let html = "<div></div>".repeat(firstDow);
-        for (let d = 1; d <= lastDay; d++) {
-          const ds = `${calYear}-${String(calMonth + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-          const dow = new Date(calYear, calMonth, d).getDay();
-          html += `<div class="cal-cell ${dow===0?"sun":dow===6?"sat":""} ${ds===today?"today":""}" onclick="openDaySchedule('${ds}')"><div class="cal-num">${d}</div>${counts[ds] ? `<div class="cal-cnt">${counts[ds]}</div>` : ""}</div>`;
-        }
-        byId("calDays").innerHTML = html;
-      } else {
-        const base = new Date(selectedDate + "T00:00:00");
-        const dows = ["일","월","화","수","목","금","토"];
-        let strip = "";
-        for (let i = -2; i <= 5; i++) {
-          const dt = new Date(base.getTime() + i * 86400000);
-          const ds = fmtDate(dt);
-          strip += `<div class="day-chip ${ds===selectedDate?"active":""}" onclick="selectedDate='${ds}'; renderBooking();"><div>${dows[dt.getDay()]}</div><div>${dt.getMonth()+1}.${dt.getDate()}</div></div>`;
-        }
-        byId("dayStrip").innerHTML = strip;
-
-        const dayBookings = [];
-        customers.forEach(c => (c.visits || []).filter(v => v.kind === "예약" && v.date === selectedDate).forEach(v => dayBookings.push({ c, v })));
-        byId("dayTimetable").innerHTML = SLOTS_30.map(slot => {
-          const items = dayBookings.filter(x => (x.v.time || "10:00").slice(0, 5) === slot);
-          return `<div class="tt-row"><div class="tt-time">${slot}</div><div class="tt-slot" onclick="openQuickBookingModal('${selectedDate}','${slot}')">${items.map(({ c, v }) => `<div class="tt-block" onclick="event.stopPropagation(); openDetail('${c.id}')">${esc(c.name)}<span>${esc(v.service || "예약")}</span></div>`).join("")}</div></div>`;
-        }).join("");
-      }
+    render();
+  }, (e) => {
+    if (e.code === "permission-denied") {
+      lsSet(AUTH_FLAG, "1");
+      if (!auth.currentUser) { customers = []; lsDel(CACHE); render(); showLogin(); return; }
+      showError("이 계정에는 접근 권한이 없습니다. Firebase 보안 규칙의 UID를 확인해 주세요.");
     }
-
-    window.renderCustomers = () => {
-      const q = (byId("searchInput").value || "").trim().toLowerCase();
-      let list = q ? customers.filter(c => (c.name || "").toLowerCase().includes(q) || toChosung(c.name || "").includes(q) || (c.phone || "").includes(q)) : [...customers];
-      if (byId("custSort").value === "name") list.sort((a, b) => (a.name || "").localeCompare(b.name || "", "ko"));
-      byId("custCount").textContent = list.length;
-      byId("customerList").innerHTML = list.length
-        ? list.map(c => `<div class="cust-card" onclick="openDetail('${c.id}')"><div style="display:flex;align-items:center;gap:12px;min-width:0;"><div class="avatar" style="width:46px;height:46px;font-size:22px;">👤</div><div style="min-width:0;"><div style="font-weight:700;font-size:16px;">${esc(c.name)}</div><div class="muted">${esc(c.phone || "")} · ${esc(formatPassSummary(c))}</div></div></div>${c.memo ? `<div class="memo-bubble">${esc(c.memo)}</div>` : ""}</div>`).join("")
-        : `<div class="muted">등록된 고객이 없습니다.</div>`;
-    };
-
-    window.clearQuickPeriodActive = () => {
-      ["qpToday", "qpThisMonth", "qpPrevMonth"].forEach(id => byId(id).classList.remove("active"));
-    };
-    window.setSalesRange = (mode) => {
-      clearQuickPeriodActive();
-      const now = new Date();
-      let start, end;
-      if (mode === "today") { start = end = todayStr(); byId("qpToday").classList.add("active"); }
-      else if (mode === "thisMonth") { start = fmtDate(new Date(now.getFullYear(), now.getMonth(), 1)); end = fmtDate(new Date(now.getFullYear(), now.getMonth() + 1, 0)); byId("qpThisMonth").classList.add("active"); }
-      else { start = fmtDate(new Date(now.getFullYear(), now.getMonth() - 1, 1)); end = fmtDate(new Date(now.getFullYear(), now.getMonth(), 0)); byId("qpPrevMonth").classList.add("active"); }
-      byId("salesStart").value = start;
-      byId("salesEnd").value = end;
-      renderSales();
-    };
-
-    window.setSalesSubTab = (btn) => { btn.parentElement.querySelectorAll(".seg-tab").forEach(b => b.classList.remove("active")); btn.classList.add("active"); renderSales(); };
-    window.renderSales = () => {
-      const start = byId("salesStart").value || todayStr();
-      const end = byId("salesEnd").value || todayStr();
-      byId("salesDateHdr").textContent = start === end ? start : `${start} ~ ${end}`;
-      const cats = [...document.querySelectorAll(".s-type:checked")].map(x => x.value);
-      const sums = { 현금: 0, 카드: 0, 계좌이체: 0, 네이버페이: 0 };
-      let total = 0;
-      const rows = [];
-      customers.forEach(c => {
-        (c.visits || []).filter(v => v.kind !== "예약").forEach(v => {
-          if (v.date < start || v.date > end) return;
-          if (!cats.includes(v.cat || "시술")) return;
-          const amt = Number(v.amount || 0);
-          total += amt;
-          if (sums[v.pay] !== undefined) sums[v.pay] += amt;
-          rows.push({ c, v });
-        });
-      });
-      byId("sumCash").textContent = sums.현금.toLocaleString();
-      byId("sumCard").textContent = sums.카드.toLocaleString();
-      byId("sumTransfer").textContent = sums.계좌이체.toLocaleString();
-      byId("sumNpay").textContent = sums.네이버페이.toLocaleString();
-      byId("sumTotal").textContent = total.toLocaleString();
-      rows.sort((a, b) => (b.v.date || "").localeCompare(a.v.date || ""));
-      byId("salesList").innerHTML = rows.length
-        ? rows.map(({ c, v }) => `<div class="cust-card" onclick="openDetail('${c.id}')"><div><strong>${esc(c.name)} · ${esc(v.service)}</strong><div class="muted">${esc(v.date)} · ${esc(v.cat || "시술")} · ${esc(v.pay)}</div>${buildSpecTags(v)}</div><strong style="color:var(--teal);">₩${Number(v.amount || 0).toLocaleString()}</strong></div>`).join("")
-        : `<div class="muted" style="text-align:center; padding:24px 0;">등록된 정보가 없습니다.</div>`;
-    };
-
-    function renderAll() { renderHome(); renderBooking(); renderCustomers(); renderSales(); }
-
-    window.openPassAddModal = () => { byId("pName").value = ""; byId("pTotal").value = 3; byId("pExpire").value = ""; byId("passModal").style.display = "flex"; };
-    window.closePassModal = () => { byId("passModal").style.display = "none"; };
-    window.savePass = async () => {
-      const c = customers.find(x => x.id === currentId);
-      if (!c) return;
-      const name = byId("pName").value.trim();
-      const total = Math.max(1, Number(byId("pTotal").value || 1));
-      const expire = byId("pExpire").value;
-      if (!name) return alert("횟수권 이름을 입력해 주세요.");
-      const passes = [...(c.passes || []), { id: "p_" + Date.now(), name, total, remaining: total, expire }];
-      const passMemo = passes.map(p => `${p.name} ${p.remaining}/${p.total}회`).join(", ");
-      const updates = { passes, passMemo, ...(expire ? { passExpire: expire } : {}) };
-      Object.assign(c, updates);
-      persist(); openDetail(currentId); closePassModal();
-      if (db && !currentId.startsWith("local_")) await updateDoc(doc(db, "customers", currentId), updates).catch(console.error);
-    };
-    window.adjustPass = async (idx, delta) => {
-      const c = customers.find(x => x.id === currentId);
-      if (!c || !c.passes?.[idx]) return;
-      const p = c.passes[idx];
-      const next = Math.max(0, Math.min(p.total, p.remaining + delta));
-      if (next === p.remaining) return;
-      p.remaining = next;
-      const passMemo = c.passes.map(it => `${it.name} ${it.remaining}/${it.total}회`).join(", ");
-      Object.assign(c, { passes: c.passes, passMemo });
-      persist(); openDetail(currentId);
-      if (db && !currentId.startsWith("local_")) await updateDoc(doc(db, "customers", currentId), { passes: c.passes, passMemo }).catch(console.error);
-    };
-
-    window.openDetail = (id) => {
-      const c = customers.find(x => x.id === id);
-      if (!c) return;
-      currentId = id;
-      ["home","booking","customers","sales"].forEach(t => byId(t + "View").style.display = "none");
-      byId("detailView").style.display = "block";
-      byId("dName").textContent = c.name || "-";
-      byId("dGender").textContent = c.gender || "♀";
-      byId("dPhone").textContent = c.phone || "-";
-      byId("dTelLink").href = `tel:${(c.phone || "").replace(/[^0-9]/g, "")}`;
-      byId("dPoints").textContent = Number(c.points || 0).toLocaleString();
-      byId("dBalance").textContent = Number(c.balance || 0).toLocaleString();
-      byId("dDeposit").textContent = Number(c.deposit || 0).toLocaleString();
-      byId("dPass").textContent = formatPassSummary(c);
-
-      const passes = c.passes || [];
-      byId("dPassList").innerHTML = passes.length
-        ? passes.map((p, idx) => `<div class="pass-chip"><div><strong>${esc(p.name)}</strong> <span class="badge">${p.remaining}/${p.total}회</span>${p.expire ? `<div class="muted">만료: ${esc(p.expire)}</div>` : ""}</div><div style="display:flex;gap:4px;"><button type="button" class="btn btn-sm" onclick="adjustPass(${idx}, -1)">-1</button><button type="button" class="btn btn-sm" onclick="adjustPass(${idx}, 1)">+1</button></div></div>`).join("")
-        : `<div class="muted">등록된 횟수권이 없습니다.</div>`;
-
-      byId("dExpire").textContent = `정액금: ${c.balanceExpire || "-"}
-횟수권: ${c.passExpire || "-"}`;
-      byId("dMemo").textContent = c.memo || "-";
-      byId("dNextBooking").textContent = c.nextBooking || "-";
-
-      const visits = [...(c.visits || [])].sort((a, b) => (b.date || "").localeCompare(a.date || ""));
-      const salesVisits = visits.filter(v => v.kind !== "예약");
-      const last = salesVisits[0] || visits[0];
-      if (last) {
-        byId("dLastVisit").textContent = last.date || "-";
-        byId("latestVisitBox").innerHTML = `<div style="font-weight:700;">${esc(last.date || "")} ${esc(last.time || "")}</div><div class="visit-row"><span class="muted">${esc(last.pay || "현금")}</span><strong>₩${Number(last.amount || 0).toLocaleString()}</strong></div><div class="visit-row"><strong>${esc(last.service || last.kind || "")}</strong></div>${buildSpecTags(last)}`;
-      } else {
-        byId("dLastVisit").textContent = "-";
-        byId("latestVisitBox").innerHTML = `<div class="muted">아직 방문/매출 내역이 없습니다.</div>`;
-      }
-      byId("dTotalSales").textContent = salesVisits.reduce((a, b) => a + Number(b.amount || 0), 0).toLocaleString();
-
-      const photos = c.photos || [];
-      byId("dPhotos").innerHTML = photos.length
-        ? photos.map((p, i) => `<div class="photo-wrap"><img src="${p}" onclick="previewPhoto('${p}')" /><button type="button" class="photo-del" onclick="deletePhoto(${i})">✕</button></div>`).join("")
-        : `<div class="muted">등록된 시술사진이 없습니다.</div>`;
-
-      const charts = c.customCharts || [];
-      byId("dCustomCharts").innerHTML = charts.length
-        ? charts.map((ch, i) => `<div class="photo-wrap"><img src="${ch.merged || ch.bg}" onclick="openFsEditor(${i})" /><button type="button" class="photo-del" onclick="deleteCustomChart(${i})">✕</button></div>`).join("")
-        : `<div class="muted">등록된 커스텀 차트가 없습니다.</div>`;
-
-      const consents = c.consents || [];
-      byId("dConsentList").innerHTML = consents.length
-        ? consents.map((it, i) => `<div class="consent-item"><div style="display:flex;justify-content:space-between;"><strong>${esc(it.formType)}</strong><span class="muted">${esc(it.date)} <button type="button" class="link-btn" style="color:var(--danger);" onclick="deleteConsent(${i})">삭제</button></span></div><div class="muted">${esc(it.summary || "")}</div>${it.userSig ? `<img src="${it.userSig}" style="height:38px;margin-top:6px;border:1px solid var(--line);border-radius:6px;background:#fff;" />` : ""}</div>`).join("")
-        : `<div class="muted" style="margin-top:8px;">작성된 법정 서식이 없습니다.</div>`;
-    };
-
-    window.previewPhoto = (src) => { byId("photoPreviewImg").src = src; byId("photoPreviewModal").style.display = "flex"; };
-    window.openCustomChartPicker = () => byId("customChartInput").click();
-
-    async function compressImage(file, maxW = 1200) {
-      const url = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
-      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
-      const scale = Math.min(1, maxW / Math.max(img.width, img.height));
-      const cv = document.createElement("canvas");
-      cv.width = Math.round(img.width * scale); cv.height = Math.round(img.height * scale);
-      cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
-      return cv.toDataURL("image/jpeg", 0.82);
-    }
-
-    window.uploadQuickPhotos = async (files) => {
-      const c = customers.find(x => x.id === currentId);
-      if (!c || !files?.length) return;
-      const added = [];
-      for (const f of Array.from(files).slice(0, 6)) added.push(await compressImage(f, 900));
-      c.photos = [...(c.photos || []), ...added].slice(0, 16);
-      persist(); openDetail(currentId);
-      byId("quickPhotoInput").value = "";
-      if (db && !currentId.startsWith("local_")) await updateDoc(doc(db, "customers", currentId), { photos: c.photos }).catch(console.error);
-    };
-    window.deletePhoto = async (i) => {
-      const c = customers.find(x => x.id === currentId);
-      if (!c || !confirm("사진을 삭제할까요?")) return;
-      c.photos = (c.photos || []).filter((_, idx) => idx !== i);
-      persist(); openDetail(currentId);
-      if (db && !currentId.startsWith("local_")) await updateDoc(doc(db, "customers", currentId), { photos: c.photos }).catch(console.error);
-    };
-    window.uploadCustomChart = async (files) => {
-      const c = customers.find(x => x.id === currentId);
-      if (!c || !files?.length) return;
-      const bg = await compressImage(files[0], 1300);
-      c.customCharts = [{ bg, merged: bg, date: todayStr() }, ...(c.customCharts || [])].slice(0, 10);
-      persist(); openDetail(currentId);
-      byId("customChartInput").value = "";
-      if (db && !currentId.startsWith("local_")) await updateDoc(doc(db, "customers", currentId), { customCharts: c.customCharts }).catch(console.error);
-      openFsEditor(0);
-    };
-    window.deleteCustomChart = async (i) => {
-      const c = customers.find(x => x.id === currentId);
-      if (!c || !confirm("차트를 삭제할까요?")) return;
-      c.customCharts = (c.customCharts || []).filter((_, idx) => idx !== i);
-      persist(); openDetail(currentId);
-      if (db && !currentId.startsWith("local_")) await updateDoc(doc(db, "customers", currentId), { customCharts: c.customCharts }).catch(console.error);
-    };
-
-    /* Goodnotes형 차트 에디터 */
-    function pushFsUndo() {
-      const cv = byId("fsCanvas");
-      if (!cv.width || !cv.height) return;
-      fsHistory.push(cv.toDataURL("image/png"));
-      if (fsHistory.length > 25) fsHistory.shift();
-    }
-    window.undoFs = () => {
-      if (!fsHistory.length) return;
-      const cv = byId("fsCanvas"), ctx = cv.getContext("2d");
-      const prev = fsHistory.pop();
-      const img = new Image();
-      img.onload = () => { ctx.clearRect(0, 0, cv.width, cv.height); ctx.drawImage(img, 0, 0); };
-      img.src = prev;
-    };
-    window.addFsText = () => {
-      const txt = prompt("차트 위에 넣을 메모/날짜/내용을 입력하세요:");
-      if (!txt) return;
-      pushFsUndo();
-      const cv = byId("fsCanvas"), ctx = cv.getContext("2d");
-      ctx.globalCompositeOperation = "source-over";
-      ctx.fillStyle = byId("fsColor").value;
-      ctx.font = `700 ${Math.max(22, Math.round(cv.width * 0.024))}px "Malgun Gothic", sans-serif`;
-      ctx.fillText(txt, cv.width * 0.12, cv.height * 0.22);
-    };
-    window.replaceFsBg = async (files) => {
-      const c = customers.find(x => x.id === currentId);
-      const ch = c?.customCharts?.[fsIdx];
-      if (!c || !ch || !files?.length) return;
-      const bg = await compressImage(files[0], 1300);
-      ch.bg = bg; ch.merged = bg;
-      fsHistory = [];
-      openFsEditor(fsIdx);
-    };
-    window.setFsTool = (t) => {
-      fsTool = t;
-      byId("fsPenBtn").classList.toggle("btn-teal", t === "pen");
-      byId("fsHiBtn").classList.toggle("btn-teal", t === "hi");
-      byId("fsEraseBtn").classList.toggle("btn-teal", t === "erase");
-    };
-    window.openFsEditor = (idx) => {
-      const c = customers.find(x => x.id === currentId);
-      const ch = c?.customCharts?.[idx];
-      if (!ch) return;
-      fsIdx = idx; fsHistory = [];
-      const img = byId("fsBgImg"), cv = byId("fsCanvas");
-      img.onload = () => { cv.width = img.naturalWidth; cv.height = img.naturalHeight; cv.getContext("2d").clearRect(0, 0, cv.width, cv.height); };
-      img.src = ch.merged || ch.bg;
-      setFsTool("pen");
-      byId("fsEditor").style.display = "flex";
-    };
-    window.closeFsEditor = () => { byId("fsEditor").style.display = "none"; fsIdx = null; fsHistory = []; };
-
-    (() => {
-      const cv = byId("fsCanvas"), ctx = cv.getContext("2d");
-      const pos = (e) => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * (cv.width / r.width), y: (e.clientY - r.top) * (cv.height / r.height) }; };
-      cv.addEventListener("pointerdown", (e) => {
-        pushFsUndo(); fsDrawing = true;
-        const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); e.preventDefault();
-      });
-      cv.addEventListener("pointermove", (e) => {
-        if (!fsDrawing) return;
-        const p = pos(e); ctx.lineCap = "round"; ctx.lineJoin = "round";
-        if (fsTool === "erase") { ctx.globalCompositeOperation = "destination-out"; ctx.globalAlpha = 1; ctx.lineWidth = Math.max(24, cv.width * 0.03); }
-        else if (fsTool === "hi") { ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 0.28; ctx.strokeStyle = "#fde047"; ctx.lineWidth = Math.max(22, cv.width * 0.028); }
-        else { ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; ctx.strokeStyle = byId("fsColor").value; ctx.lineWidth = Math.max(3, cv.width * 0.004); }
-        ctx.lineTo(p.x, p.y); ctx.stroke(); e.preventDefault();
-      });
-      window.addEventListener("pointerup", () => { fsDrawing = false; ctx.globalAlpha = 1; });
-    })();
-
-    window.saveFsEditor = async () => {
-      const c = customers.find(x => x.id === currentId);
-      const ch = c?.customCharts?.[fsIdx];
-      if (!c || !ch) return;
-      const img = byId("fsBgImg"), out = document.createElement("canvas");
-      out.width = img.naturalWidth; out.height = img.naturalHeight;
-      const octx = out.getContext("2d");
-      octx.drawImage(img, 0, 0); octx.drawImage(byId("fsCanvas"), 0, 0);
-      ch.merged = out.toDataURL("image/jpeg", 0.85);
-      persist(); openDetail(currentId);
-      if (db && !currentId.startsWith("local_")) await updateDoc(doc(db, "customers", currentId), { customCharts: c.customCharts }).catch(console.error);
-      closeFsEditor();
-    };
-
-    window.openNewCustomerModal = () => {
-      editMode = false; byId("cModalTitle").textContent = "신규 고객 등록"; byId("deleteCustBtn").style.display = "none";
-      ["cName","cPhone","cPass","cMemo","cBalanceExpire","cPassExpire"].forEach(id => byId(id).value = "");
-      byId("cGender").value = "♀"; ["cPoints","cBalance","cDeposit"].forEach(id => byId(id).value = 0); byId("cPhotos").value = "";
-      byId("customerModal").style.display = "flex";
-    };
-    window.openEditModal = () => {
-      const c = customers.find(x => x.id === currentId); if (!c) return;
-      editMode = true; byId("cModalTitle").textContent = "고객 정보수정"; byId("deleteCustBtn").style.display = "inline-block";
-      byId("cName").value = c.name || ""; byId("cGender").value = c.gender || "♀"; byId("cPhone").value = c.phone || "";
-      byId("cPoints").value = c.points || 0; byId("cBalance").value = c.balance || 0; byId("cDeposit").value = c.deposit || 0;
-      byId("cPass").value = c.passMemo || formatPassSummary(c); byId("cBalanceExpire").value = c.balanceExpire || ""; byId("cPassExpire").value = c.passExpire || "";
-      byId("cMemo").value = c.memo || ""; byId("cPhotos").value = ""; byId("customerModal").style.display = "flex";
-    };
-    window.closeCustomerModal = () => { byId("customerModal").style.display = "none"; };
-    window.saveCustomerModal = async () => {
-      const name = byId("cName").value.trim(); if (!name) return alert("고객명을 입력해 주세요.");
-      const files = Array.from(byId("cPhotos").files || []); const newPhotos = [];
-      for (const f of files.slice(0, 6)) newPhotos.push(await compressImage(f, 900));
-      const ex = editMode ? customers.find(x => x.id === currentId) : null;
-      const payload = {
-        name, gender: byId("cGender").value, phone: byId("cPhone").value.trim(),
-        points: Number(byId("cPoints").value || 0), balance: Number(byId("cBalance").value || 0), deposit: Number(byId("cDeposit").value || 0),
-        passMemo: byId("cPass").value.trim(), balanceExpire: byId("cBalanceExpire").value, passExpire: byId("cPassExpire").value,
-        memo: byId("cMemo").value.trim(), photos: [...(ex?.photos || []), ...newPhotos].slice(0, 16)
-      };
-      if (editMode && currentId) {
-        Object.assign(ex, payload); persist(); renderAll(); openDetail(currentId);
-        if (db && !currentId.startsWith("local_")) await updateDoc(doc(db, "customers", currentId), payload).catch(console.error);
-      } else {
-        const rec = { id: "local_" + Date.now(), ...payload, passes: [], visits: [], consents: [], customCharts: [] };
-        customers = [rec, ...customers]; currentId = rec.id; persist(); renderAll(); openDetail(currentId);
-        if (db) addDoc(customersCol, { ...payload, passes: [], visits: [], consents: [], customCharts: [], createdAt: serverTimestamp() }).then(r => { rec.id = r.id; currentId = r.id; persist(); }).catch(console.error);
-      }
-      closeCustomerModal();
-    };
-    window.deleteCustomer = async () => {
-      if (!currentId || !confirm("이 고객을 삭제할까요?")) return;
-      const id = currentId; customers = customers.filter(x => x.id !== id); persist();
-      closeCustomerModal(); backFromDetail();
-      if (db && !id.startsWith("local_")) await deleteDoc(doc(db, "customers", id)).catch(console.error);
-    };
-
-    function getTargetCustomerForVisit() {
-      const targetId = byId("vCustPickWrap").style.display === "block" ? byId("vCustPick").value : currentId;
-      return customers.find(x => x.id === targetId);
-    }
-    window.syncVisitPassOptions = () => {
-      const pay = byId("vPay").value, wrap = byId("vPassPickWrap");
-      if (pay !== "횟수권차감") { wrap.style.display = "none"; return; }
-      wrap.style.display = "block";
-      const c = getTargetCustomerForVisit();
-      const passes = (c?.passes || []).map((p, idx) => ({ p, idx })).filter(({ p }) => p.remaining > 0);
-      byId("vPassPick").innerHTML = passes.length ? passes.map(({ p, idx }) => `<option value="${idx}">${esc(p.name)} (잔여 ${p.remaining}/${p.total}회)</option>`).join("") : `<option value="">사용 가능한 횟수권 없음</option>`;
-    };
-    function fillCustPick() { byId("vCustPick").innerHTML = customers.map(c => `<option value="${c.id}">${esc(c.name)} (${esc(c.phone || "-")})</option>`).join(""); }
-    window.openVisitModal = (kind) => { visitKind = kind; byId("vCustPickWrap").style.display = "none"; byId("vModalTitle").textContent = kind === "예약" ? "예약 등록" : "매출입력"; byId("vDate").value = todayStr(); byId("vTime").value = "10:00"; byId("vPay").value = "현금"; ["vService","vAmount","vRod","vLash","vPigment","vNeedle","vNote"].forEach(id => byId(id).value = ""); syncVisitPassOptions(); byId("visitModal").style.display = "flex"; };
-    window.openQuickBookingModal = (date, time) => { if (!customers.length) return alert("먼저 고객을 등록해 주세요."); visitKind = "예약"; fillCustPick(); byId("vCustPickWrap").style.display = "block"; byId("vModalTitle").textContent = "예약 등록"; byId("vDate").value = date || todayStr(); byId("vTime").value = time || "10:00"; byId("vPay").value = "현금"; ["vService","vAmount","vRod","vLash","vPigment","vNeedle","vNote"].forEach(id => byId(id).value = ""); syncVisitPassOptions(); byId("visitModal").style.display = "flex"; };
-    window.openQuickSaleModal = () => { if (!customers.length) return alert("먼저 고객을 등록해 주세요."); visitKind = "매출"; fillCustPick(); byId("vCustPickWrap").style.display = "block"; byId("vModalTitle").textContent = "매출등록"; byId("vDate").value = todayStr(); byId("vTime").value = "10:00"; byId("vPay").value = "현금"; ["vService","vAmount","vRod","vLash","vPigment","vNeedle","vNote"].forEach(id => byId(id).value = ""); syncVisitPassOptions(); byId("visitModal").style.display = "flex"; };
-    window.closeVisitModal = () => { byId("visitModal").style.display = "none"; };
-    window.saveVisit = async () => {
-      const c = getTargetCustomerForVisit(); if (!c) return;
-      const targetId = c.id, date = byId("vDate").value, pay = byId("vPay").value, amount = Number(byId("vAmount").value || 0), updates = {};
-      if (visitKind !== "예약" && pay === "횟수권차감") {
-        const idx = Number(byId("vPassPick").value), passes = [...(c.passes || [])], targetPass = passes[idx];
-        if (!targetPass || targetPass.remaining <= 0) return alert("차감할 수 있는 잔여 횟수권이 없습니다.");
-        targetPass.remaining -= 1; updates.passes = passes; updates.passMemo = passes.map(p => `${p.name} ${p.remaining}/${p.total}회`).join(", ");
-      } else if (visitKind !== "예약" && pay === "정액금차감") {
-        const curBal = Number(c.balance || 0); if (curBal < amount) return alert("정액금 잔액이 부족합니다."); updates.balance = curBal - amount;
-      }
-      const entry = { kind: visitKind, date, time: byId("vTime").value, cat: byId("vCat").value, pay, service: byId("vService").value.trim() || visitKind, amount, rod: byId("vRod").value.trim(), lash: byId("vLash").value.trim(), pigment: byId("vPigment").value.trim(), needle: byId("vNeedle").value.trim(), note: byId("vNote").value.trim() };
-      updates.visits = [entry, ...(c.visits || [])];
-      if (visitKind === "예약") updates.nextBooking = `${date} ${entry.time}`;
-      Object.assign(c, updates); persist(); renderAll();
-      if (currentId === targetId && byId("detailView").style.display !== "none") openDetail(currentId);
-      if (db && !targetId.startsWith("local_")) await updateDoc(doc(db, "customers", targetId), updates).catch(console.error);
-      closeVisitModal();
-    };
-
-    window.openHistoryModal = () => {
-      const c = customers.find(x => x.id === currentId), visits = c?.visits || [];
-      byId("historyList").innerHTML = visits.length ? visits.map(v => `<div class="cust-card" style="cursor:default;align-items:flex-start;"><div style="flex:1;"><strong>${esc(v.date)} ${esc(v.time || "")} · ${esc(v.service)}</strong><div class="muted">${esc(v.kind)} · ${esc(v.cat || "시술")} · ${esc(v.pay)}</div>${buildSpecTags(v)}</div><strong>₩${Number(v.amount || 0).toLocaleString()}</strong></div>`).join("") : `<div class="muted">기록이 없습니다.</div>`;
-      byId("historyModal").style.display = "flex";
-    };
-
-    (() => {
-      const cv = byId("sigUser"), ctx = cv.getContext("2d"); let down = false;
-      const pos = (e) => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * (cv.width / r.width), y: (e.clientY - r.top) * (cv.height / r.height) }; };
-      cv.addEventListener("pointerdown", (e) => { down = true; sigDirty = true; const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); e.preventDefault(); });
-      cv.addEventListener("pointermove", (e) => { if (!down) return; const p = pos(e); ctx.lineWidth = 2.4; ctx.lineCap = "round"; ctx.strokeStyle = "#222"; ctx.lineTo(p.x, p.y); ctx.stroke(); e.preventDefault(); });
-      window.addEventListener("pointerup", () => { down = false; });
-      window.clearSigUser = () => { ctx.clearRect(0, 0, cv.width, cv.height); sigDirty = false; };
-    })();
-
-    window.switchFormFields = () => {
-      const t = byId("formType").value;
-      byId("form1Box").style.display = t.startsWith("제1호") ? "block" : "none";
-      byId("form2Box").style.display = t.startsWith("제2호") ? "block" : "none";
-      byId("form3Box").style.display = t.startsWith("제3호") ? "block" : "none";
-      byId("form4Box").style.display = t.startsWith("제4호") ? "block" : "none";
-    };
-    window.openConsentModal = () => { clearSigUser(); byId("formType").value = "제1호 문신행위 동의서"; switchFormFields(); byId("consentModal").style.display = "flex"; };
-    window.closeConsentModal = () => { byId("consentModal").style.display = "none"; };
-    window.saveConsentForm = async () => {
-      const c = customers.find(x => x.id === currentId); if (!c) return;
-      if (!sigDirty) return alert("서명을 입력해 주세요.");
-      const t = byId("formType").value;
-      const summary = t.startsWith("제1호") ? `부위:${byId("f1Area").value || "-"}` : t.startsWith("제2호") ? `바늘:${byId("f2Needle").value || "-"} · 염료:${byId("f2Dye").value || "-"}` : t.startsWith("제3호") ? `보호자:${byId("f3GuardName").value || "-"}` : `알레르기:${byId("f4Allergy").value || "-"}`;
-      c.consents = [{ formType: t, date: todayStr(), summary, userSig: byId("sigUser").toDataURL("image/png") }, ...(c.consents || [])].slice(0, 30);
-      persist(); openDetail(currentId);
-      if (db && !currentId.startsWith("local_")) await updateDoc(doc(db, "customers", currentId), { consents: c.consents }).catch(console.error);
-      closeConsentModal();
-    };
-    window.deleteConsent = async (i) => {
-      const c = customers.find(x => x.id === currentId); if (!c || !confirm("서식을 삭제할까요?")) return;
-      c.consents = (c.consents || []).filter((_, idx) => idx !== i); persist(); openDetail(currentId);
-      if (db && !currentId.startsWith("local_")) await updateDoc(doc(db, "customers", currentId), { consents: c.consents }).catch(console.error);
-    };
-
-    window.exportBackup = () => {
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([JSON.stringify(customers, null, 2)], { type: "application/json" }));
-      a.download = `clairbeauty-backup-${todayStr()}.json`; a.click();
-    };
-
-    if (customersCol) {
-      onSnapshot(query(customersCol, orderBy("createdAt", "desc")), (snap) => {
-        customers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        persist(); byId("syncBadge").textContent = "실시간 동기화됨"; renderAll();
-        if (currentId && byId("detailView").style.display !== "none") openDetail(currentId);
-      }, () => { byId("syncBadge").textContent = "오프라인 캐시"; renderAll(); });
-    } else { renderAll(); }
-  </script>
+    S.sync = "연결 오류"; updateChrome();
+  });
+}
+const authRequired = lsGet(AUTH_FLAG) === "1";
+if (!authRequired) loadCache();
+renderShell(); render();
+if (!db || !auth) { S.sync = "오프라인 모드"; updateChrome(); }
+else onAuthStateChanged(auth, (user) => {
+  dataUnsub?.(); dataUnsub = null;
+  if (!user && lsGet(AUTH_FLAG) === "1") { customers = []; render(); showLogin(); return; }
+  if (user && !customers.length) loadCache();
+  subscribe();
+});
+addEventListener("beforeunload", (e) => { if (S.sync === "저장 대기 중") { e.preventDefault(); e.returnValue = ""; } });
+</script>
 </body>
 </html>
