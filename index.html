@@ -3,7 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>끌레르뷰티 · 글로우로그</title>
+<title>끌레르뷰티</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="끌레르뷰티">
+<meta name="theme-color" content="#FAF0EA">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@600&display=swap">
 <!-- 엑셀(.xlsx/.xls/.csv) 파싱 라이브러리 -->
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
@@ -204,6 +209,27 @@ pre{background:var(--ivory);border-radius:10px;padding:12px;font-size:11px;white
 .legend .appt.취소{text-decoration:none}
 
 .fs-bar .dot{width:34px;height:34px;border-radius:99px;border:2px solid var(--line);padding:0}
+
+/* 골드 로고 테마 */
+:root{--ivory:#FAF0EA;--paper:#FFFBF8;--line:#EDDFC8;--gold:#C69A45;--gold-soft:#F8ECD4;--green:#7C5A17;--green-soft:#F7EEDC;--ink:#33291C;--muted:#776A58}
+input,select,textarea,.btn{border-color:#E2CB9C}
+.btn.pri,.chip.on,.card.dark,button.li.on,.datecol button.on{background:linear-gradient(135deg,#6F4F12,#97701F);border-color:#8A6420;color:#fff}
+.btn.gold,.datecol button.on{background:linear-gradient(135deg,#E9CE8B,#CFA650 55%,#EBD394);border-color:#C69A45;color:#33291C}
+.logo{width:40px;height:40px;border-radius:50%;flex:none;border:1px solid var(--line)}
+.side{background:linear-gradient(180deg,#FFFBF8,#F8EBDD);color:var(--ink);border-right:1px solid #DDC187}
+.side .brand{color:var(--green);text-align:center}
+.side .brand .logo{display:block;width:76px;height:76px;margin:0 auto 8px}
+.d-t .side .brand .logo{width:48px;height:48px;margin:0 auto}
+.side .brand small,.side .foot{color:var(--muted)}
+.side button{color:var(--ink)}
+.side button.on{background:linear-gradient(135deg,#F1DCA8,#D9B566);color:#33291C}
+.d-m .top{background:linear-gradient(180deg,#FFFBF8,#F8EBDD);color:var(--green);border-bottom:1px solid #DDC187}
+.d-m .top .brand{display:flex;align-items:center;gap:10px}
+.d-m .top .brand>span{display:flex;flex-direction:column}
+.d-m .top small{color:var(--muted)}
+.d-m .top .btn{color:var(--green);border-color:#C69A45;background:transparent}
+#login{background:var(--ivory)}
+.side #syncSide,.d-p .side .foot,.side .foot{color:var(--muted)!important}
 </style>
 </head>
 <body>
@@ -289,7 +315,8 @@ let customers = [];
 let loaded = false;
 let currentId = null;
 let mediaCache = [], mediaFor = null, mediaUnsub = null, dataUnsub = null;
-const device = () => innerWidth >= 1200 ? "p" : innerWidth >= 768 ? "t" : "m";
+// 큰 아이패드 가로 화면(터치)도 태블릿 화면을 사용
+const device = () => innerWidth < 768 ? "m" : innerWidth < 1200 || (innerWidth <= 1400 && matchMedia("(pointer: coarse)").matches) ? "t" : "p";
 let dev = device();
 const S = {
   route: dev === "p" ? "booking" : "home",
@@ -432,11 +459,12 @@ const NAV_T = [["home","홈"],["booking","예약"],["customers","고객"],["sale
 const NAV_M = [["home","홈"],["booking","예약"],["customers","고객"],["menu","전체"]];
 function renderShell() {
   document.body.className = "d-" + dev;
-  const brand = dev === "t" ? `<div class="brand">CB</div>` : `<div class="brand">끌레르뷰티<small>CLAIR BEAUTY</small></div>`;
+  const logo = `<img class="logo" src="icon-192.png" alt="">`;
+  const brand = dev === "t" ? `<div class="brand">${logo}</div>` : `<div class="brand">${logo}끌레르뷰티<small>CLAIR BEAUTY</small></div>`;
   byId("side").innerHTML = brand + (dev === "p" ? NAV_P : NAV_T).map(([k, n]) => `<button type="button" data-act="nav" data-to="${k}">${n}</button>`).join("") + `<div class="foot" id="syncSide"></div>`;
   byId("top").innerHTML = dev === "p"
     ? `<input id="topSearch" aria-label="고객 검색" placeholder="고객 검색 · 이름, 초성, 전화번호" autocomplete="off"><span class="sp muted" id="syncTop"></span><button type="button" class="btn line" data-act="newCust">+ 고객 등록</button><button type="button" class="btn line" data-act="newSale">매출 입력</button><button type="button" class="btn pri" data-act="newBooking">+ 예약</button>`
-    : `<div class="brand">끌레르뷰티<small id="syncTop"></small></div><button type="button" class="btn sm" data-act="alerts">알림 <span id="alertCnt">0</span></button>`;
+    : `<div class="brand">${logo}<span>끌레르뷰티<small id="syncTop"></small></span></div><button type="button" class="btn sm" data-act="alerts">알림 <span id="alertCnt">0</span></button>`;
   byId("bottom").innerHTML = NAV_M.map(([k, n]) => `<button type="button" data-act="nav" data-to="${k}">${n}</button>`).join("");
   byId("view").dataset.view = "";
 }
