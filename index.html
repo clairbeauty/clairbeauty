@@ -236,6 +236,15 @@ input,select,textarea,.btn{border-color:#E2CB9C}
 .stage{max-width:none;margin:0 auto}
 .stage img{width:100%;max-width:none}
 .fs-body,.stage canvas{touch-action:none}
+
+.row.chips{flex-wrap:wrap;gap:6px}
+.row.chips .btn{white-space:nowrap}
+.chips .btn.pri .muted{color:inherit}
+.check{display:flex;align-items:center;gap:8px;font-weight:700;margin:6px 0 10px;min-height:36px}
+.check input{width:20px;height:20px;flex:none}
+.price-input{width:96px!important;text-align:right}
+[data-panel] .row.chips{margin-bottom:6px}
+#r_money[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -358,7 +367,9 @@ const getC = (id) => customers.find(x => x.id === id);
 const cur = () => getC(currentId);
 const isBooking = (v) => v.kind === "예약";
 const isActive = (v) => !["취소", "노쇼"].includes(v.status);
-const isSale = (v) => v.kind !== "예약";
+// 금액을 넣어 저장한 예약(auto)은 예약 날짜부터 매출로 집계 (취소·노쇼 제외). 이전 예약 기록은 그대로 둔다.
+const isSale = (v) => !isBooking(v) || (!!v.auto && isActive(v) && v.date <= todayStr());
+const charges = (v) => !isBooking(v) || (!!v.auto && isActive(v) && !v.deferred);
 const realAmt = (v) => DEDUCT.includes(v.pay) ? 0 : Number(v.amount || 0);
 const allVisits = () => customers.flatMap(c => (c.visits || []).map((v, i) => ({ c, v, i })));
 const bookingsOn = (d) => allVisits().filter(x => isBooking(x.v) && x.v.date === d).sort((a, b) => (a.v.time || "").localeCompare(b.v.time || ""));
@@ -543,7 +554,7 @@ function homeHTML() {
 }
 function menuHTML() {
   const item = (act, title, sub, extra = "") => `<button type="button" class="li" data-act="${act}" ${extra}><span><b>${title}</b><small>${sub}</small></span><span class="muted">›</span></button>`;
-  return `<div class="stack"><h1>전체 메뉴</h1><section class="card">${item("nav","매출 · 장부 · 통계","매출 확인과 분석",'data-to="sales"')}${item("newSale","매출 입력","시술·제품·정액권·횟수권")}${item("nav","선불권","정액금·횟수권 보유 고객",'data-to="prepaid"')}${item("alerts","만료예정 알림","30일 이내")}${item("settings","백업 · 설정","엑셀 업로드, 백업, 로그인")}${item("reload","새로고침","화면 다시 불러오기")}</section></div>`;
+  return `<div class="stack"><h1>전체 메뉴</h1><section class="card">${item("nav","매출 · 장부 · 통계","매출 확인과 분석",'data-to="sales"')}${item("newSale","매출 입력","시술·제품·정액권·횟수권")}${item("nav","선불권","정액금·횟수권 보유 고객",'data-to="prepaid"')}${item("alerts","만료예정 알림","30일 이내")}${item("menuSettings","메뉴 설정","서비스 메뉴·정액권·횟수권")}${item("settings","백업 · 설정","엑셀 업로드, 백업, 로그인")}${item("reload","새로고침","화면 다시 불러오기")}</section></div>`;
 }
 
 /* ───────── 예약 ───────── */
@@ -753,6 +764,8 @@ function openCustomerForm(edit) {
     `<div class="grid2">${field("성별", select("c_gender", [["♀","여성 (♀)"],["♂","남성 (♂)"]], v.gender))}${field("연락처", input("c_phone", v.phone, "tel", 'placeholder="010-0000-0000"'))}${field("생년월일", input("c_birth", v.birth, "text", 'inputmode="numeric" placeholder="예: 900101"'))}${field("포인트", input("c_points", v.points, "number"))}${field("정액금", input("c_balance", v.balance, "number"))}${field("예약금", input("c_deposit", v.deposit, "number"))}${field("횟수권 메모", input("c_passMemo", v.passMemo))}${field("정액금 만료일", input("c_balanceExpire", v.balanceExpire, "date"))}${field("횟수권 만료일", input("c_passExpire", v.passExpire, "date"))}</div>` +
     field("고객 메모", `<textarea id="c_memo" rows="3" placeholder="예: 알레르기 / 특이사항">${esc(v.memo)}</textarea>`) +
     field("시술 사진 추가", `<input id="c_photos" type="file" accept="image/*" multiple>`) +
+    (edit ? "" : `<label class="check"><input type="checkbox" id="r_pass"> 횟수권 함께 등록</label><div id="r_passBox" hidden>${passFields()}</div>
+    <label class="check"><input type="checkbox" id="r_book"> 예약 함께 등록</label><div id="r_bookBox" hidden>${menuPicker("예약")}<div class="grid2">${field("날짜", input("v_date", todayStr(), "date"))}${field("시간", select("v_time", SLOTS_30, "10:00"))}</div>${field("시술명", input("v_service", "", "text", 'placeholder="위에서 고르거나 직접 입력"'))}<div id="r_money" class="grid2">${field("금액(원)", input("v_amount", "", "number", 'min="0" inputmode="numeric"'))}${field("결제수단", select("v_pay", PAYS, "카드"))}</div></div>`) +
     `<div class="between">${edit ? `<button type="button" class="btn bad" data-act="delCust">삭제</button>` : "<span></span>"}<button type="button" class="btn pri" data-act="saveCust">저장</button></div>`);
 }
 let busy = false;
@@ -765,6 +778,26 @@ async function saveCustomer() {
   if (birth === null) return alert("생년월일을 확인해 주세요. 예: 900101 또는 1990-01-01");
   val.birth = birth;
   if (!db) return writeFailed({ message: "데이터베이스 연결 없음" });
+  // 신규 등록: 횟수권·예약 함께 저장
+  const passes = [], visits = [];
+  if (!custForm.id) {
+    let r = null, b = null;
+    if (byId("r_pass").checked && !(r = readPass())) return;
+    if (byId("r_book").checked) {
+      const g = (k) => byId("v_" + k).value.trim();
+      if (!g("date")) return alert("예약 날짜를 입력해 주세요.");
+      b = blankVisit({ kind: "예약", date: g("date"), time: g("time"), service: g("service") || "예약", pay: g("pay"), amount: Number(g("amount") || 0) });
+      if (r) Object.assign(b, { pay: "횟수권차감", passId: r.pass.id, amount: 0, auto: true }, r.now ? {} : { deferred: true });
+      else if (b.amount > 0) b.auto = true;
+    }
+    if (r) {
+      if (r.now) { r.pass.remaining -= 1; if (!b) visits.push(passUse(r)); }
+      if (r.price > 0) visits.push(passSale(r));
+      passes.push(r.pass);
+      val.passMemo = passText(passes); if (r.pass.expire) val.passExpire = r.pass.expire;
+    }
+    if (b) visits.unshift(b);
+  }
   busy = true;
   try {
     const files = Array.from(byId("c_photos").files || []);
@@ -775,7 +808,7 @@ async function saveCustomer() {
       // 바꾼 항목만 저장해 다른 기기에서 바뀐 값을 덮어쓰지 않음
       const changed = Object.fromEntries(Object.entries(val).filter(([k, v]) => v !== custForm.before[k]));
       if (Object.keys(changed).length && !updateCust(id, changed)) return;
-    } else id = createCust({ ...val, photos: [], passes: [], visits: [], consents: [], customCharts: [] });
+    } else id = createCust({ ...val, photos: [], passes, visits, consents: [], customCharts: [], ...(visits.some(isBooking) ? { nextBooking: nextBookingOf(visits) } : {}) });
     photos.forEach((data, i) => addMedia(id, { type: "photo", data, createdAt: Date.now() + i }));
     openDetail(id);
   } finally { busy = false; }
@@ -788,6 +821,108 @@ function deleteCustomer() {
     .finally(() => deleteDoc(doc(db, "customers", id)).catch(writeFailed));
   customers = customers.filter(x => x.id !== id); persist();
   currentId = null; closeModal(); byId("view").dataset.view = ""; render();
+}
+
+/* ───────── 기초입력: 서비스 메뉴 · 정액권 · 횟수권 ───────── */
+const MENU_KEY = "clair_menu";
+const MENU_KINDS = { services: "서비스 메뉴", tickets: "횟수권", balances: "정액권" };
+const CATEGORIES = ["속눈썹펌", "속눈썹연장", "반영구", "피부관리"];
+const fixCat = (m) => m.cat === "EYELASH" ? { ...m, cat: /펌/.test(m.name) ? "속눈썹펌" : "속눈썹연장" } : m;
+const DEFAULT_MENU = { services: [["연장타샵제거",5000],["벨벳모 95%",50000],["플랫모 95%",60000],["브라운벨벳모",60000],["특수모 95%",80000],["특수모(플랫)",90000],["마스카라연장",70000],["노글루뷰러펌",35000]].map(([name, price], i) => fixCat({ id: "d" + i, cat: "EYELASH", name, price })), balances: [], tickets: [] };
+const normMenu = (m) => { const out = Object.fromEntries(Object.keys(MENU_KINDS).map(k => [k, Array.isArray(m?.[k]) ? m[k] : []])); out.services = out.services.map(fixCat); return out; };
+let menu = (() => { try { const m = JSON.parse(lsGet(MENU_KEY)); return m ? normMenu(m) : DEFAULT_MENU; } catch (_) { return DEFAULT_MENU; } })();
+let menuUnsub = null, menuTab = "services", menuEdit = null, picked = [], menuCat = CATEGORIES[0], menuSub = "";
+// 고객 목록에 보이지 않는 하위 경로에 저장 (기존 보안 규칙 범위 안)
+const menuCol = () => collection(db, "customers", "_config", "media");
+function watchMenu() {
+  menuUnsub?.();
+  menuUnsub = onSnapshot(menuCol(), (snap) => {
+    const d = snap.docs.find(x => x.id === "menu"); if (!d) return;
+    menu = normMenu(d.data()); lsSet(MENU_KEY, JSON.stringify(menu));
+  }, (e) => console.warn("menu", e.code));
+}
+function saveMenu(next) {
+  menu = next; lsSet(MENU_KEY, JSON.stringify(menu));
+  if (db) setDoc(doc(db, "customers", "_config", "media", "menu"), menu).catch(() => alert("메뉴가 이 기기에만 저장되었습니다. 인터넷과 Firebase 보안 규칙을 확인해 주세요."));
+}
+const menuDesc = (k, m) => k === "tickets" ? `${m.total}회 · ${num(m.price)}원` : `${num(m.price)}원`;
+const allCats = () => [...new Set([...CATEGORIES, ...menu.services.map(m => m.cat)])];
+const bySub = (items) => [...new Set(items.map(m => m.sub || ""))].map(sub => [sub, items.filter(m => (m.sub || "") === sub)]);
+const fullName = (m) => m.sub ? `${m.sub} ${m.name}` : m.name;
+const catButtons = (act, on) => `<div class="row chips" style="margin-bottom:10px">${allCats().map((c, i) => `<button type="button" class="btn sm ${c === on ? "pri" : ""}" data-act="${act}" data-i="${i}">${esc(c)}</button>`).join("")}</div>`;
+function openMenuSettings() {
+  const svc = menuTab === "services", ed = menu[menuTab].find(m => m.id === menuEdit);
+  const list = svc ? menu.services.filter(m => m.cat === menuCat) : menu[menuTab];
+  const row = (m) => `<div class="li"><span><b>${esc(m.name)}</b>${menuTab === "tickets" ? `<small>${m.total}회</small>` : ""}</span><span class="row"><input class="price-input" type="number" min="0" inputmode="numeric" value="${m.price}" data-price="${m.id}" aria-label="${esc(m.name)} 가격">원<button type="button" class="btn sm" data-act="menuEdit" data-id="${m.id}">수정</button><button type="button" class="btn sm bad" data-act="menuDel" data-id="${m.id}">삭제</button></span></div>`;
+  const subs = [...new Set(list.map(m => m.sub || "").filter(Boolean))];
+  const subField = () => field("하위시술 (선택)", input("m_sub", ed ? ed.sub || "" : menuSub, "text", 'list="m_subs" placeholder="예: 벨벳모"') + `<datalist id="m_subs">${subs.map(c => `<option value="${esc(c)}">`).join("")}</datalist>`);
+  const priceField = () => field("금액(원)", input("m_price", ed?.price ?? "", "number", 'min="0" inputmode="numeric"'));
+  openModal(mhead("메뉴 설정") +
+    `<div class="row chips" style="margin-bottom:12px">${Object.entries(MENU_KINDS).map(([k, t]) => `<button type="button" class="btn sm ${k === menuTab ? "gold" : ""}" data-act="menuTab" data-k="${k}">${t}</button>`).join("")}</div>` +
+    (svc ? `<div class="muted">상위시술</div>${catButtons("menuCat", menuCat)}` : "") +
+    `<h3>${ed ? "수정" : "새로 추가"}</h3>` +
+    (svc ? (ed ? subField() + field("이름", input("m_name", ed.name)) + priceField()
+        : subField().replace("하위시술 (선택)", "하위시술") + priceField() + field("종류 (선택 · 한 줄에 하나씩)", `<textarea id="m_bulk" rows="4" placeholder="J컬&#10;C컬&#10;D컬"></textarea>`))
+      : field("이름", input("m_name", ed?.name || "")) + `<div class="grid2">${menuTab === "tickets" ? field("횟수", input("m_total", ed?.total || 3, "number", 'min="1"')) : ""}${priceField()}</div>`) +
+    `<button type="button" class="btn pri" style="width:100%;margin-bottom:14px" data-act="menuSave">저장</button>` +
+    (list.length ? `<p class="muted">가격 칸의 숫자를 바꾸면 바로 저장됩니다.</p>` : `<div class="empty">등록된 항목이 없습니다.</div>`) +
+    (svc ? bySub(list).map(([sub, items]) => `${sub ? `<div class="li"><h3>${esc(sub)}</h3><span class="row">전체 <input class="price-input" type="number" min="0" inputmode="numeric" data-subprice="${esc(sub)}" value="${items.every(m => m.price === items[0].price) ? items[0].price : ""}" aria-label="${esc(sub)} 전체 가격">원</span></div>` : ""}${items.map(row).join("")}`).join("") : list.map(row).join("")));
+}
+// "J컬 50,000" / "C컬: 5만원" → 이름과 가격 (가격이 없으면 0)
+function parseLine(line) {
+  const t = line.trim(); if (!t) return null;
+  const m = t.match(/^(.+?)(?:\s*[:=]\s*|\s+)(\d[\d,]*(?:\.\d+)?)\s*(만)?\s*원?$/);
+  if (!m) return { name: t, price: 0 };
+  return { name: m[1].trim(), price: Math.round(Number(m[2].replace(/,/g, "")) * (m[3] ? 10000 : 1)) };
+}
+function menuSave() {
+  const svc = menuTab === "services", list = menu[menuTab];
+  if (svc) menuSub = byId("m_sub").value.trim();
+  if (svc && !menuEdit) {
+    if (!menuSub) return alert("하위시술 이름을 입력해 주세요.");
+    const price = Number(byId("m_price").value || 0);
+    // 종류가 없으면 하위시술 자체가 한 항목, 있으면 종류마다 하위시술 금액을 적용
+    const rows = byId("m_bulk").value.split("\n").map(parseLine).filter(Boolean);
+    const add = rows.length ? rows.map(r => ({ sub: menuSub, name: r.name, price: r.price || price })) : [{ sub: "", name: menuSub, price }];
+    saveMenu({ ...menu, services: [...list, ...add.map(r => ({ id: newId(), cat: menuCat, ...r }))] });
+    menuSub = "";
+  } else {
+    const name = byId("m_name").value.trim(); if (!name) return alert("이름을 입력해 주세요.");
+    const item = { id: menuEdit || newId(), name, price: Number(byId("m_price").value || 0) };
+    if (svc) { item.cat = menuCat; item.sub = menuSub; }
+    if (menuTab === "tickets") item.total = Math.max(1, Number(byId("m_total").value || 1));
+    saveMenu({ ...menu, [menuTab]: list.some(m => m.id === item.id) ? list.map(m => m.id === item.id ? item : m) : [...list, item] });
+  }
+  menuEdit = null; openMenuSettings();
+}
+function setSubPrice(sub, value) {
+  if (value === "") return;
+  saveMenu({ ...menu, services: menu.services.map(m => m.cat === menuCat && m.sub === sub ? { ...m, price: Math.max(0, Number(value)) } : m) });
+  openMenuSettings();
+}
+function setPrice(id, value) {
+  saveMenu({ ...menu, [menuTab]: menu[menuTab].map(m => m.id === id ? { ...m, price: Math.max(0, Number(value || 0)) } : m) });
+}
+function menuDel(id) {
+  if (!confirm("이 메뉴를 삭제할까요? (이미 기록된 예약·매출은 그대로입니다)")) return;
+  saveMenu({ ...menu, [menuTab]: menu[menuTab].filter(m => m.id !== id) }); menuEdit = null; openMenuSettings();
+}
+function menuPicker(kind) {
+  picked = [];
+  const chip = (k, m) => `<button type="button" class="btn sm" data-act="pickMenu" data-k="${k}" data-id="${m.id}" aria-pressed="false">${esc(m.name)} <span class="muted">${num(m.price)}</span></button>`;
+  const groups = allCats().map(c => [c, bySub(menu.services.filter(m => m.cat === c)).map(([sub, items]) => `${sub ? `<div class="muted" style="margin:4px 0">${esc(sub)}</div>` : ""}<div class="row chips">${items.map(m => chip("services", m)).join("")}</div>`).join("") || `<div class="muted">'메뉴 설정'에서 추가하거나 아래에 직접 입력하세요.</div>`]);
+  if (kind !== "예약") for (const k of ["tickets", "balances"]) if (menu[k].length) groups.push([MENU_KINDS[k], `<div class="row chips">${menu[k].map(m => chip(k, m)).join("")}</div>`]);
+  return `<div style="margin-bottom:12px"><div class="row chips" style="margin-bottom:8px">${groups.map(([t], i) => `<button type="button" class="btn sm line" data-act="openCat" data-i="${i}">${esc(t)} ▾</button>`).join("")}</div>${groups.map(([, body], i) => `<div data-panel="${i}" hidden>${body}</div>`).join("")}</div>`;
+}
+function openCat(d) { document.querySelectorAll("[data-panel]").forEach(p => { p.hidden = p.dataset.panel !== d.i || !p.hidden; }); }
+function pickMenu(d, el) {
+  const m = menu[d.k].find(x => x.id === d.id); if (!m) return;
+  const on = el.getAttribute("aria-pressed") !== "true";
+  el.setAttribute("aria-pressed", on); el.classList.toggle("pri", on);
+  picked = on ? [...picked, m] : picked.filter(x => x.id !== m.id);
+  byId("v_service").value = picked.map(fullName).join(" + ");
+  byId("v_amount").value = picked.length ? picked.reduce((s, x) => s + x.price, 0) : "";
+  if (on && d.k !== "services" && byId("v_cat")) byId("v_cat").value = d.k === "balances" ? "정액권" : "횟수권";
 }
 
 /* ───────── 예약·매출 입력/수정 ───────── */
@@ -803,27 +938,30 @@ function openVisitForm({ kind, cid = null, index = null, date, time, from = null
   const sorted = [...customers].sort((a, b) => (a.name || "").localeCompare(b.name || "", "ko"));
   openModal(mhead((old ? "" : "") + (v.kind === "예약" ? (old ? "예약 수정" : "예약 등록") : (old ? "매출 수정" : "매출 입력"))) +
     (cid ? `<div style="margin-bottom:10px"><b>${esc(c.name)}</b> <span class="muted">${esc(c.phone)}</span></div>` : field("고객 선택", select("v_cust", sorted.map(x => [x.id, `${x.name} (${x.phone || "-"})`]), sorted[0].id))) +
+    menuPicker(v.kind) +
     `<div class="grid2">${field("날짜", input("v_date", v.date, "date"))}${field("시간", select("v_time", times, v.time || "10:00"))}${field("구분", select("v_cat", CATS, v.cat || "시술"))}${field("결제수단", select("v_pay", [...PAYS, ...DEDUCT], v.pay))}</div>
     <div id="v_passWrap"></div>
     <div class="grid2">${field("시술명", input("v_service", v.service === v.kind ? "" : v.service, "text", 'placeholder="예: 속눈썹펌"'))}${field("금액(원)", input("v_amount", v.amount, "number", 'min="0" inputmode="numeric"'))}</div>
     <h3 style="margin:6px 0 8px">사용 재료 · 상담 기록</h3><div class="grid2">${field("롯드 (속눈썹펌)", input("v_rod", v.rod))}${field("연장래쉬 (컬·두께·길이)", input("v_lash", v.lash))}${field("색소 (반영구)", input("v_pigment", v.pigment))}${field("니들 / 팁", input("v_needle", v.needle))}</div>` +
     field("시술 내용 / 펌제·글루·특이사항", `<textarea id="v_note" rows="3">${esc(v.note)}</textarea>`) +
     `<div class="between">${old ? `<button type="button" class="btn bad" data-act="delVisit">삭제</button>` : "<span></span>"}<button type="button" class="btn pri" data-act="saveVisit">저장</button></div>`);
+  if (v.kind === "예약") byId("v_amount").closest(".grid2").insertAdjacentHTML("afterend", `<p class="muted" style="margin:0 0 10px">금액을 넣으면 예약일에 매출로 자동 반영됩니다.</p>`);
   syncPassOptions();
 }
 const formCustomer = () => getC(visitForm.cid || byId("v_cust").value);
 function syncPassOptions() {
   const wrap = byId("v_passWrap"); if (!wrap) return;
-  if (visitForm.kind === "예약" || byId("v_pay").value !== "횟수권차감") { wrap.innerHTML = ""; return; }
+  if (byId("v_pay").value !== "횟수권차감") { wrap.innerHTML = ""; return; }
   const old = visitForm.orig ? JSON.parse(visitForm.orig) : null;
   const legacy = old?.pay === "횟수권차감" && !old.passId;
   if (legacy) { wrap.innerHTML = `<div class="muted" style="margin-bottom:10px">이전 버전에서 차감한 기록입니다. 횟수는 다시 차감하지 않습니다.</div>`; return; }
   const passes = (formCustomer()?.passes || []).filter(p => p.remaining > 0 || p.id === old?.passId);
-  wrap.innerHTML = field("차감할 횟수권 (-1회)", select("v_pass", passes.length ? passes.map(p => [p.id, `${p.name} (잔여 ${p.remaining}/${p.total}회)`]) : [["", "사용 가능한 횟수권 없음"]], old?.passId || passes[0]?.id || ""));
+  wrap.innerHTML = field("차감할 횟수권 (-1회)", select("v_pass", passes.length ? passes.map(p => [p.id, `${p.name} (잔여 ${p.remaining}/${p.total}회)`]) : [["", "사용 가능한 횟수권 없음"]], old?.passId || passes[0]?.id || "")) +
+    (visitForm.kind === "예약" ? field("1회 차감 시점", select("v_when", [["now", "지금 바로 1회 차감"], ["later", "다음에 차감 (시술 완료 때)"]], old?.deferred ? "later" : "now")) : "");
 }
 // sign=1: 차감 적용, sign=-1: 차감 취소
 function applyDeduction(state, v, sign) {
-  if (!v || isBooking(v)) return;
+  if (!v || !charges(v)) return;
   if (v.pay === "정액금차감") state.balance += -sign * Number(v.amount || 0);
   if (v.pay === "횟수권차감" && v.passId) { const p = state.passes.find(x => x.id === v.passId); if (p) p.remaining = Math.max(0, Math.min(p.total, p.remaining - sign)); }
 }
@@ -845,18 +983,22 @@ function saveVisit() {
   const g = (k) => byId("v_" + k).value.trim();
   const entry = { ...(old || {}), id: old?.id || newId(), kind: visitForm.kind, date: g("date"), time: g("time"), cat: g("cat"), pay: g("pay"), service: g("service") || visitForm.kind, amount: Number(g("amount") || 0), rod: g("rod"), lash: g("lash"), pigment: g("pigment"), needle: g("needle"), note: g("note") };
   if (!entry.date) return alert("날짜를 입력해 주세요.");
+  // 이미 완료 처리된 이전 예약은 따로 입력한 매출이 있을 수 있어 자동 반영하지 않음
+  if (isBooking(entry)) { if ((entry.amount > 0 || entry.pay === "횟수권차감") && (!old || old.auto || !old.status)) entry.auto = true; else delete entry.auto; }
   const state = stateOf(c);
   applyDeduction(state, old, -1);
-  if (entry.kind !== "예약" && entry.pay === "횟수권차감") {
+  if (charges(entry) && entry.pay === "횟수권차감") {
     const legacy = old?.pay === "횟수권차감" && !old.passId;
     if (!legacy) {
       const p = state.passes.find(x => x.id === byId("v_pass")?.value);
       if (!p || p.remaining <= 0) return alert("차감할 수 있는 잔여 횟수권이 없습니다.");
-      entry.passId = p.id; p.remaining -= 1;
+      entry.passId = p.id;
+      if (isBooking(entry) && byId("v_when")?.value === "later") entry.deferred = true;
+      else { delete entry.deferred; if (charges(entry)) p.remaining -= 1; }
     }
   } else {
-    delete entry.passId;
-    if (entry.kind !== "예약" && entry.pay === "정액금차감") {
+    delete entry.passId; delete entry.deferred;
+    if (charges(entry) && entry.pay === "정액금차감") {
       if (state.balance < entry.amount) return alert("정액금 잔액이 부족합니다.");
       state.balance -= entry.amount;
     }
@@ -871,7 +1013,7 @@ function removeVisit(c, orig) {
   const idx = findVisit(c, orig); if (idx < 0) return alert("다른 기기에서 이 기록이 변경되었습니다. 다시 열어주세요.");
   const v = c.visits[idx];
   const legacy = isSale(v) && v.pay === "횟수권차감" && !v.passId;
-  if (!confirm(`${v.date} ${v.service} 기록을 삭제할까요?` + (legacy ? "\n(이전 버전 기록이라 횟수권 횟수는 직접 +1 해주세요.)" : DEDUCT.includes(v.pay) && isSale(v) ? "\n차감한 정액금/횟수는 다시 돌려놓습니다." : ""))) return;
+  if (!confirm(`${v.date} ${v.service} 기록을 삭제할까요?` + (legacy ? "\n(이전 버전 기록이라 횟수권 횟수는 직접 +1 해주세요.)" : DEDUCT.includes(v.pay) && charges(v) ? "\n차감한 정액금/횟수는 다시 돌려놓습니다." : ""))) return;
   const state = stateOf(c); applyDeduction(state, v, -1);
   if (commitVisits(c, c.visits.filter((_, i) => i !== idx), state, isBooking(v))) closeModal();
 }
@@ -879,27 +1021,49 @@ let apptRef = null;
 function openAppt(cid, i) {
   const c = getC(cid), v = c?.visits?.[i]; if (!v) return;
   apptRef = { cid, orig: JSON.stringify(v) };
-  openModal(mhead("예약 상세") + `<h3>${esc(c.name)} <span class="muted">${esc(c.phone)}</span></h3><p><b>${esc(v.date)} ${esc(v.time || "")}</b> · ${esc(v.service)} <span class="tag">${esc(statusName(v.status))}</span></p>${c.memo ? `<div class="alert">${esc(c.memo)}</div>` : ""}${specTags(v)}
-    <div class="grid2" style="margin-top:14px"><button type="button" class="btn line" data-act="cust" data-id="${cid}">고객 보기</button><button type="button" class="btn gold" data-act="saleFromBooking" data-id="${cid}" data-i="${i}">매출 입력 (완료)</button><button type="button" class="btn" data-act="editVisit" data-id="${cid}" data-i="${i}">예약 수정</button><button type="button" class="btn" data-act="status" data-s="${v.status ? "" : "완료"}">${v.status ? "예약 상태로 되돌리기" : "완료 처리"}</button><button type="button" class="btn" data-act="status" data-s="진행">시술중</button><button type="button" class="btn" data-act="status" data-s="노쇼">예약불이행</button><button type="button" class="btn" data-act="status" data-s="취소">예약 취소</button></div><button type="button" class="btn bad" style="margin-top:8px;width:100%" data-act="delAppt">기록 삭제</button>`);
+  openModal(mhead("예약 상세") + `<h3>${esc(c.name)} <span class="muted">${esc(c.phone)}</span></h3><p><b>${esc(v.date)} ${esc(v.time || "")}</b> · ${esc(v.service)} <span class="tag">${esc(statusName(v.status))}</span></p>${v.auto ? `<p><b>${num(v.amount)}원 · ${esc(v.pay)}</b> <span class="muted">${v.pay === "횟수권차감" ? (!isActive(v) ? "차감 취소" : v.deferred ? "차감 대기" : "차감 완료") : !isActive(v) ? "매출 제외" : v.date <= todayStr() ? "매출 반영됨" : "예약일에 매출 반영"}</span></p>` : ""}${c.memo ? `<div class="alert">${esc(c.memo)}</div>` : ""}${specTags(v)}
+    <div class="grid2" style="margin-top:14px"><button type="button" class="btn line" data-act="cust" data-id="${cid}">고객 보기</button>${v.auto || v.status ? "" : `<button type="button" class="btn gold" data-act="editVisit" data-id="${cid}" data-i="${i}">금액 입력 (매출 반영)</button>`}<button type="button" class="btn" data-act="editVisit" data-id="${cid}" data-i="${i}">예약 수정</button><button type="button" class="btn" data-act="status" data-s="${v.status ? "" : "완료"}">${v.status ? "예약 상태로 되돌리기" : v.deferred ? "완료 처리 (1회 차감)" : "완료 처리"}</button><button type="button" class="btn" data-act="status" data-s="진행">시술중</button><button type="button" class="btn" data-act="status" data-s="노쇼">예약불이행</button><button type="button" class="btn" data-act="status" data-s="취소">예약 취소</button></div><button type="button" class="btn bad" style="margin-top:8px;width:100%" data-act="delAppt">기록 삭제</button>`);
 }
 function setStatus(status) {
   const c = getC(apptRef.cid), idx = c ? findVisit(c, apptRef.orig) : -1;
   if (idx < 0) return alert("다른 기기에서 이 예약이 변경되었습니다. 다시 열어주세요.");
   const visits = [...c.visits]; visits[idx] = { ...visits[idx] };
+  if (status === "완료") delete visits[idx].deferred;
   if (status) visits[idx].status = status; else delete visits[idx].status;
-  if (commitVisits(c, visits, stateOf(c), true)) closeModal();
+  const before = c.visits[idx], after = visits[idx], state = stateOf(c);
+  if (charges(before) && !charges(after)) applyDeduction(state, before, -1);
+  if (!charges(before) && charges(after)) {
+    if (after.pay === "정액금차감" && state.balance < Number(after.amount || 0)) return alert("정액금 잔액이 부족합니다.");
+    if (after.pay === "횟수권차감" && !(state.passes.find(p => p.id === after.passId)?.remaining > 0)) return alert("차감할 수 있는 잔여 횟수권이 없습니다.");
+    applyDeduction(state, after, 1);
+  }
+  if (commitVisits(c, visits, state, true)) closeModal();
 }
 
 /* ───────── 횟수권 ───────── */
+const ticketChips = () => menu.tickets.length ? `<div class="row chips" style="margin-bottom:10px">${menu.tickets.map(m => `<button type="button" class="btn sm" data-act="pickTicket" data-id="${m.id}">${esc(m.name)}</button>`).join("")}</div>` : "";
+const passFields = () => ticketChips() + field("횟수권 이름", input("p_name", "", "text", 'placeholder="예: 속눈썹펌 3회권"')) +
+  `<div class="grid2">${field("총 횟수", input("p_total", 3, "number", 'min="1"'))}${field("만료일 (선택)", input("p_expire", "", "date"))}${field("결제금액(원)", input("p_price", "", "number", 'min="0" inputmode="numeric"'))}${field("결제수단", select("p_pay", PAYS, "카드"))}</div>` +
+  field("첫 회 차감", select("p_when", [["later", "다음에 차감"], ["now", "지금 1회 바로 차감"]], "later"));
+function readPass() {
+  const name = byId("p_name").value.trim(); if (!name) { alert("횟수권 이름을 입력해 주세요."); return null; }
+  const total = Math.max(1, Number(byId("p_total").value || 1));
+  return { pass: { id: "p_" + newId(), name, total, remaining: total, expire: byId("p_expire").value }, price: Number(byId("p_price").value || 0), pay: byId("p_pay").value, now: byId("p_when").value === "now" };
+}
+const blankVisit = (o) => ({ id: newId(), kind: "매출", date: todayStr(), time: new Date().toTimeString().slice(0, 5), cat: "시술", pay: "현금", service: "", amount: 0, rod: "", lash: "", pigment: "", needle: "", note: "", ...o });
+const passSale = (r) => blankVisit({ cat: "횟수권", pay: r.pay, service: r.pass.name + " 구매", amount: r.price });
+const passUse = (r) => blankVisit({ pay: "횟수권차감", passId: r.pass.id, service: r.pass.name + " 1회" });
 function openPassForm() {
-  openModal(mhead("횟수권 등록") + field("횟수권 이름", input("p_name", "", "text", 'placeholder="예: 속눈썹펌 3회권"')) + `<div class="grid2">${field("총 횟수", input("p_total", 3, "number", 'min="1"'))}${field("만료일 (선택)", input("p_expire", "", "date"))}</div><button type="button" class="btn pri" data-act="savePass">저장</button>`);
+  openModal(mhead("횟수권 등록") + passFields() + `<button type="button" class="btn pri" data-act="savePass">저장</button>`);
 }
 function savePass() {
   const c = cur(); if (!c) return;
-  const name = byId("p_name").value.trim(); if (!name) return alert("횟수권 이름을 입력해 주세요.");
-  const total = Math.max(1, Number(byId("p_total").value || 1)), expire = byId("p_expire").value;
-  const passes = [...(c.passes || []), { id: "p_" + newId(), name, total, remaining: total, expire }];
-  if (updateCust(c.id, { passes, passMemo: passText(passes), ...(expire ? { passExpire: expire } : {}) })) closeModal();
+  const r = readPass(); if (!r) return;
+  const add = [];
+  if (r.now) { r.pass.remaining -= 1; add.push(passUse(r)); }
+  if (r.price > 0) add.push(passSale(r));
+  const passes = [...(c.passes || []), r.pass];
+  if (updateCust(c.id, { passes, passMemo: passText(passes), ...(r.pass.expire ? { passExpire: r.pass.expire } : {}), ...(add.length ? { visits: [...add, ...(c.visits || [])] } : {}) })) closeModal();
 }
 function adjustPass(i, d) {
   const c = cur(), p = c?.passes?.[i]; if (!p) return;
@@ -1105,6 +1269,7 @@ function openSettings() {
   const user = auth?.currentUser;
   const pending = JSON.parse(lsGet(UNSYNCED) || "[]");
   openModal(mhead("백업 · 설정") +
+    `<button type="button" class="btn gold" style="width:100%;margin-bottom:16px" data-act="menuSettings">서비스 메뉴 · 정액권 · 횟수권 설정</button>` +
     (pending.length ? `<div class="alert" style="margin-bottom:12px">이전 버전에서 서버에 올라가지 못하고 이 기기에만 남은 고객 ${pending.length}명이 있습니다. <button type="button" class="btn sm" data-act="exportPending">파일로 받기</button></div>` : "") +
     `<h3>JSON 백업 / 복원</h3><p class="muted">백업 파일에는 고객 개인정보와 서명이 들어 있으니 안전한 곳에 보관하세요.</p><div class="row"><button type="button" class="btn pri" data-act="export">JSON 백업 다운로드</button><label class="btn">JSON 백업 복원<input id="jsonRestoreInput" type="file" accept=".json"></label></div>
     <h3 style="margin-top:20px">고객 엑셀 일괄 불러오기</h3><p class="muted">첫 줄에 고객명(이름), 연락처, 메모, 포인트, 정액금, 예약금, 횟수권 열 제목이 있으면 자동 등록합니다. 같은 이름+연락처는 건너뜁니다.</p><label class="btn">엑셀 파일 선택<input id="excelImportInput" type="file" accept=".xlsx,.xls,.csv"></label><div id="excelImportStatus" class="muted" style="margin-top:8px"></div>
@@ -1227,7 +1392,6 @@ const ACT = {
   filter: (d) => { S.filter = d.f; render(); }, detailTab: (d) => { S.detailTab = d.tab; renderDetailInto(); },
   newBooking: (d) => openVisitForm({ kind: "예약", cid: d.id, date: d.date || (S.route === "booking" ? S.date : todayStr()), time: d.time }),
   newSale: (d) => openVisitForm({ kind: "매출", cid: d.id }),
-  saleFromBooking: (d) => openVisitForm({ kind: "매출", cid: d.id, from: Number(d.i) }),
   editVisit: (d) => openVisitForm({ cid: d.id, index: Number(d.i) }),
   appt: (d) => openAppt(d.id, Number(d.i)), status: (d) => setStatus(d.s),
   delAppt: () => { const c = getC(apptRef.cid); if (c) removeVisit(c, apptRef.orig); },
@@ -1237,7 +1401,10 @@ const ACT = {
   month: (d) => { const [y, m] = S.month.split("-").map(Number); S.month = fmtDate(new Date(y, m - 1 + Number(d.d), 1)).slice(0, 7); S.date = S.month === todayStr().slice(0, 7) ? todayStr() : S.month + "-01"; render(); },
   bookMode: (d) => { S.bookMode = d.mode; render(); }, bookingList: openBookingList,
   salesTab: (d) => { S.salesTab = d.tab; render(); }, period: (d) => { S.period = d.p; render(); },
-  addPass: openPassForm, savePass, pass: (d) => adjustPass(Number(d.i), Number(d.d)),
+  addPass: openPassForm, savePass,
+  pickMenu, openCat, menuSave, menuDel, menuCat: (d) => { menuCat = allCats()[Number(d.i)]; menuEdit = null; menuSub = ""; openMenuSettings(); },
+  menuSettings: () => { menuEdit = null; openMenuSettings(); }, menuTab: (d) => { menuTab = d.k; menuEdit = null; openMenuSettings(); }, menuEdit: (d) => { menuEdit = d.id; openMenuSettings(); byId("modalBox").scrollTop = 0; },
+  pickTicket: (d) => { const m = menu.tickets.find(x => x.id === d.id); if (m) { byId("p_name").value = m.name; byId("p_total").value = m.total; byId("p_price").value = m.price; } }, pass: (d) => adjustPass(Number(d.i), Number(d.d)),
   preview: (d) => { byId("previewImg").src = refSrc(d.ref, "photo"); byId("preview").hidden = false; },
   previewChart: (d) => { byId("previewImg").src = refSrc(d.ref, "chart"); byId("preview").hidden = false; },
   closePreview: () => { byId("preview").hidden = true; },
@@ -1254,7 +1421,7 @@ const ACT = {
 };
 document.addEventListener("click", (e) => {
   const el = e.target.closest("[data-act]");
-  if (el) ACT[el.dataset.act]?.(el.dataset);
+  if (el) ACT[el.dataset.act]?.(el.dataset, el);
   else if (e.target === byId("modal")) { /* 작성 중 실수로 닫히지 않도록 바깥 클릭은 무시 */ }
 });
 function onSearch(e) {
@@ -1274,6 +1441,9 @@ document.addEventListener("change", (e) => {
   else if (t.id === "formType") consentFields(t.value);
   else if (t.id === "quickPhotoInput") uploadPhotos(t.files).finally(() => { t.value = ""; });
   else if (t.id === "customChartInput") uploadChart(t.files).finally(() => { t.value = ""; });
+  else if (t.id === "r_pass" || t.id === "r_book") { byId(t.id + "Box").hidden = !t.checked; byId("r_money").hidden = byId("r_pass").checked; }
+  else if (t.dataset.subprice) setSubPrice(t.dataset.subprice, t.value);
+  else if (t.dataset.price) setPrice(t.dataset.price, t.value);
   else if (t.id === "jsonRestoreInput") restoreBackup(t.files).finally(() => { t.value = ""; });
   else if (t.id === "excelImportInput") importExcel(t.files).finally(() => { t.value = ""; });
   else if (t.id === "fsBgInput" && t.files.length && fsT) compressImage(t.files[0], 1300).then(bg => { openEditor({ ...fsT, bg, merged: bg }); t.value = ""; });
@@ -1352,7 +1522,7 @@ else onAuthStateChanged(auth, (user) => {
   dataUnsub?.(); dataUnsub = null;
   if (!user && lsGet(AUTH_FLAG) === "1") { customers = []; render(); showLogin(); return; }
   if (user && !customers.length) loadCache();
-  subscribe();
+  subscribe(); watchMenu();
 });
 addEventListener("beforeunload", (e) => { if (S.sync === "저장 대기 중") { e.preventDefault(); e.returnValue = ""; } });
 </script>
