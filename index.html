@@ -1406,11 +1406,45 @@ async function gnStart() {
   box.innerHTML = `<div class="alert"><b>${stopped ? esc(stopped) : "완료!"}</b><br>새로 올림 ${added}장 · 이미 있어서 건너뜀 ${skipped}장${failed.length ? `<br>실패 ${failed.length}명: ${failed.map(esc).join(", ")}` : ""}</div>`;
 }
 addEventListener("beforeunload", (e) => { if (gnBusy) { e.preventDefault(); e.returnValue = ""; } });
+/* 지난 방문 기록 한꺼번에 넣기: [{name,last4,visits:[{date,service,amount,note}]}] — 선불권·정액금은 건드리지 않음 */
+let pastRows = [];
+function openPast() {
+  pastRows = [];
+  openModal(mhead("지난 기록 불러오기") + `<p>받은 <b>지난기록 파일(.json)</b>을 고르세요. 확인한 뒤에 저장됩니다.</p><p class="muted">횟수권과 정액금은 차감되지 않습니다. 같은 날짜·시술·금액은 건너뜁니다.</p><label class="btn pri" style="width:100%">파일 선택<input id="pastInput" type="file" accept=".json,application/json"></label><div id="pastStatus" style="margin-top:12px"></div>`);
+}
+async function pastRead(files) {
+  const f = files?.[0]; if (!f) return;
+  const box = byId("pastStatus");
+  let list;
+  try { list = JSON.parse(await f.text()); if (!Array.isArray(list) || !list.every(x => x.name && Array.isArray(x.visits))) throw 0; }
+  catch (_) { box.textContent = "지난기록 파일이 아닙니다."; return; }
+  pastRows = list.map(x => {
+    const found = customers.filter(c => plainName(c) === String(x.name).replace(/\s/g, "") && last4Of(c) === String(x.last4));
+    const c = found.length === 1 ? found[0] : null;
+    const have = new Set((c?.visits || []).map(v => `${v.date}|${v.service}|${v.amount}`));
+    const add = x.visits.filter(v => /^\d{4}-\d{2}-\d{2}$/.test(v.date) && !have.has(`${v.date}|${v.service}|${Number(v.amount) || 0}`));
+    return { who: `${x.name} ${x.last4}`, cid: c?.id || "", add };
+  });
+  const ok = pastRows.filter(r => r.cid && r.add.length), none = pastRows.filter(r => !r.cid), n = ok.reduce((s, r) => s + r.add.length, 0);
+  box.innerHTML = ok.map(r => `<div class="li"><span><b>${esc(r.who)}</b><small>${r.add.map(v => `${esc(v.date)} ${esc(v.service)} ${num(Number(v.amount) || 0)}원`).join("<br>")}</small></span></div>`).join("") +
+    (none.length ? `<p class="muted">못 찾음: ${none.map(r => esc(r.who)).join(", ")}</p>` : "") +
+    (n ? `<button type="button" class="btn gold" style="width:100%;margin-top:12px" data-act="pastSave">${ok.length}명 · ${n}건 저장</button>` : `<div class="muted">새로 넣을 기록이 없습니다.</div>`);
+}
+function pastSave() {
+  let n = 0;
+  for (const r of pastRows) {
+    const c = r.cid && getC(r.cid); if (!c || !r.add.length) continue;
+    const add = r.add.map(v => ({ id: newId(), kind: "매출", date: v.date, time: "", cat: "시술", pay: "현금", service: String(v.service), amount: Number(v.amount) || 0, rod: "", lash: "", pigment: "", needle: "", note: v.note || "" }));
+    if (updateCust(r.cid, { visits: [...(c.visits || []), ...add] })) n += add.length;
+    r.add = [];
+  }
+  byId("pastStatus").innerHTML = `<div class="alert"><b>완료!</b><br>${n}건 저장했습니다.</div>`;
+}
 function openSettings() {
   const user = auth?.currentUser;
   const pending = JSON.parse(lsGet(UNSYNCED) || "[]");
   openModal(mhead("백업 · 설정") +
-    `<button type="button" class="btn gold" style="width:100%;margin-bottom:16px" data-act="menuSettings">서비스 메뉴 · 정액권 · 횟수권 설정</button><button type="button" class="btn line" style="width:100%;margin-bottom:16px" data-act="goodnotes">굿노트 차트 한꺼번에 올리기</button>` +
+    `<button type="button" class="btn gold" style="width:100%;margin-bottom:16px" data-act="menuSettings">서비스 메뉴 · 정액권 · 횟수권 설정</button><button type="button" class="btn line" style="width:100%;margin-bottom:16px" data-act="goodnotes">굿노트 차트 한꺼번에 올리기</button><button type="button" class="btn line" style="width:100%;margin-bottom:16px" data-act="past">지난 기록 불러오기</button>` +
     (pending.length ? `<div class="alert" style="margin-bottom:12px">이전 버전에서 서버에 올라가지 못하고 이 기기에만 남은 고객 ${pending.length}명이 있습니다. <button type="button" class="btn sm" data-act="exportPending">파일로 받기</button></div>` : "") +
     `<h3>JSON 백업 / 복원</h3><p class="muted">백업 파일에는 고객 개인정보와 서명이 들어 있으니 안전한 곳에 보관하세요.</p><div class="row"><button type="button" class="btn pri" data-act="export">JSON 백업 다운로드</button><label class="btn">JSON 백업 복원<input id="jsonRestoreInput" type="file" accept=".json"></label></div>
     <h3 style="margin-top:20px">고객 엑셀 일괄 불러오기</h3><p class="muted">첫 줄에 고객명(이름), 연락처, 메모, 포인트, 정액금, 예약금, 횟수권 열 제목이 있으면 자동 등록합니다. 같은 이름+연락처는 건너뜁니다.</p><label class="btn">엑셀 파일 선택<input id="excelImportInput" type="file" accept=".xlsx,.xls,.csv"></label><div id="excelImportStatus" class="muted" style="margin-top:8px"></div>
@@ -1527,6 +1561,7 @@ async function importExcel(files) {
 
 /* ───────── 이벤트 ───────── */
 const ACT = {
+  past: () => openPast(), pastSave: () => pastSave(),
   goodnotes: () => openGoodnotes(), gnStart: () => gnStart(),
   nav: (d) => go(d.to), settings: openSettings, reload: () => location.reload(), close: closeModal, alerts: openAlerts,
   pickFile: () => { uploadCid = currentId; },
@@ -1589,6 +1624,7 @@ document.addEventListener("change", (e) => {
   else if (t.dataset.price) setPrice(t.dataset.price, t.value);
   else if (t.id === "jsonRestoreInput") restoreBackup(t.files).finally(() => { t.value = ""; });
   else if (t.id === "excelImportInput") importExcel(t.files).finally(() => { t.value = ""; });
+  else if (t.id === "pastInput") pastRead(t.files).finally(() => { t.value = ""; });
   else if (t.id === "gnInput") gnRead(t.files).finally(() => { t.value = ""; });
   else if (t.dataset.gn) gnRows[t.dataset.gn].cid = t.value;
   else if (t.id === "fsBgInput" && t.files.length && fsT) compressImage(t.files[0], 1300).then(bg => { openEditor({ ...fsT, bg, merged: bg }); t.value = ""; });
