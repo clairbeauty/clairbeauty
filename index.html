@@ -385,6 +385,8 @@ const toChosung = (str) => [...str].map(ch => { const c = ch.charCodeAt(0) - 0xA
 function matches(c, q) {
   if (!q) return true;
   const name = (c.name || "").toLowerCase(), digits = q.replace(/[^0-9]/g, "");
+  // 숫자 4자리만 넣으면 전화번호 끝자리로 찾기
+  if (/^\d{4}$/.test(q)) return name.includes(q) || (c.phone || "").replace(/[^0-9]/g, "").endsWith(q);
   return name.includes(q) || toChosung(name).includes(q) || (c.phone || "").includes(q) ||
     (digits && /^[0-9\s-]+$/.test(q) && (c.phone || "").replace(/[^0-9]/g, "").includes(digits));
 }
