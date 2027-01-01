@@ -1406,7 +1406,7 @@ async function gnStart() {
   box.innerHTML = `<div class="alert"><b>${stopped ? esc(stopped) : "완료!"}</b><br>새로 올림 ${added}장 · 이미 있어서 건너뜀 ${skipped}장${failed.length ? `<br>실패 ${failed.length}명: ${failed.map(esc).join(", ")}` : ""}</div>`;
 }
 addEventListener("beforeunload", (e) => { if (gnBusy) { e.preventDefault(); e.returnValue = ""; } });
-/* 지난 방문 기록 한꺼번에 넣기: [{name,last4,visits:[{date,service,amount,note}]}] — 선불권·정액금은 건드리지 않음 */
+/* 지난 방문 기록 한꺼번에 넣기: [{name,last4,visits:[{date,service,amount,note,use}],pass:{name,total,remaining}}] — 남은 횟수는 파일 값 그대로 등록, 추가 차감 없음. use=횟수권 사용 기록 */
 let pastRows = [];
 function openPast() {
   pastRows = [];
@@ -1423,22 +1423,25 @@ async function pastRead(files) {
     const c = found.length === 1 ? found[0] : null;
     const have = new Set((c?.visits || []).map(v => `${v.date}|${v.service}|${v.amount}`));
     const add = x.visits.filter(v => /^\d{4}-\d{2}-\d{2}$/.test(v.date) && !have.has(`${v.date}|${v.service}|${Number(v.amount) || 0}`));
-    return { who: `${x.name} ${x.last4}`, cid: c?.id || "", add };
+    const pass = x.pass && !(c?.passes || []).some(p => p.name === x.pass.name) ? x.pass : null;
+    return { who: `${x.name} ${x.last4}`, cid: c?.id || "", add, pass };
   });
-  const ok = pastRows.filter(r => r.cid && r.add.length), none = pastRows.filter(r => !r.cid), n = ok.reduce((s, r) => s + r.add.length, 0);
-  box.innerHTML = ok.map(r => `<div class="li"><span><b>${esc(r.who)}</b><small>${r.add.map(v => `${esc(v.date)} ${esc(v.service)} ${num(Number(v.amount) || 0)}원`).join("<br>")}</small></span></div>`).join("") +
+  const ok = pastRows.filter(r => r.cid && (r.add.length || r.pass)), none = pastRows.filter(r => !r.cid), n = ok.reduce((s, r) => s + r.add.length, 0);
+  box.innerHTML = ok.map(r => `<div class="li"><span><b>${esc(r.who)}</b><small>${[...(r.pass ? [`횟수권 ${esc(r.pass.name)} · 남은 ${Number(r.pass.remaining)}/${Number(r.pass.total)}회`] : []), ...r.add.map(v => `${esc(v.date)} ${esc(v.service)} ${v.use ? "횟수권차감" : num(Number(v.amount) || 0) + "원"}`)].join("<br>")}</small></span></div>`).join("") +
     (none.length ? `<p class="muted">못 찾음: ${none.map(r => esc(r.who)).join(", ")}</p>` : "") +
-    (n ? `<button type="button" class="btn gold" style="width:100%;margin-top:12px" data-act="pastSave">${ok.length}명 · ${n}건 저장</button>` : `<div class="muted">새로 넣을 기록이 없습니다.</div>`);
+    (ok.length ? `<button type="button" class="btn gold" style="width:100%;margin-top:12px" data-act="pastSave">${ok.length}명 저장</button>` : `<div class="muted">새로 넣을 기록이 없습니다.</div>`);
 }
 function pastSave() {
-  let n = 0;
+  let n = 0, k = 0;
   for (const r of pastRows) {
-    const c = r.cid && getC(r.cid); if (!c || !r.add.length) continue;
-    const add = r.add.map(v => ({ id: newId(), kind: "매출", date: v.date, time: "", cat: "시술", pay: "현금", service: String(v.service), amount: Number(v.amount) || 0, rod: "", lash: "", pigment: "", needle: "", note: v.note || "" }));
-    if (updateCust(r.cid, { visits: [...(c.visits || []), ...add] })) n += add.length;
-    r.add = [];
+    const c = r.cid && getC(r.cid); if (!c || !(r.add.length || r.pass)) continue;
+    const pass = r.pass ? { id: "p_" + newId(), name: String(r.pass.name), total: Number(r.pass.total), remaining: Number(r.pass.remaining), expire: "" } : null;
+    const passes = pass ? [...(c.passes || []), pass] : (c.passes || []);
+    const add = r.add.map(v => ({ id: newId(), kind: "매출", date: v.date, time: "", cat: "시술", pay: v.use ? "횟수권차감" : "현금", service: String(v.service), amount: v.use ? 0 : Number(v.amount) || 0, rod: "", lash: "", pigment: "", needle: "", note: v.note || "" }));
+    if (updateCust(r.cid, { visits: [...(c.visits || []), ...add], ...(pass ? { passes, passMemo: passText(passes) } : {}) })) { n += add.length; if (pass) k++; }
+    r.add = []; r.pass = null;
   }
-  byId("pastStatus").innerHTML = `<div class="alert"><b>완료!</b><br>${n}건 저장했습니다.</div>`;
+  byId("pastStatus").innerHTML = `<div class="alert"><b>완료!</b><br>방문 기록 ${n}건 · 횟수권 ${k}개 저장했습니다.</div>`;
 }
 function openSettings() {
   const user = auth?.currentUser;
