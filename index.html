@@ -277,7 +277,12 @@ input,select,textarea,.btn{border-color:#E2CB9C}
 .cs-cards.twin canvas{aspect-ratio:1040/460}
 .cs-all{background:#FBF5EF;border:1px solid var(--line);border-radius:14px;padding:12px 14px;text-align:center}
 .cs-all canvas{display:block;width:100%;max-width:620px;margin:0 auto;aspect-ratio:2/1}
-#csSide{display:block;width:100%;max-width:380px;border-radius:10px;border:1px solid var(--line)}
+.cs-float{position:absolute;z-index:2;background:var(--paper);border:2px solid var(--gold);border-radius:12px;overflow:hidden;box-shadow:0 6px 20px rgba(51,41,28,.3);touch-action:none;cursor:move}
+.cs-float-bar{display:flex;align-items:center;gap:4px;height:38px;padding:0 4px 0 10px;font-size:13px;white-space:nowrap}
+.cs-float-bar b{margin-right:auto;overflow:hidden;text-overflow:ellipsis}
+.cs-float .btn.sm{min-height:30px;padding:2px 9px}
+.cs-float canvas#csSide{position:static;display:block;width:100%;height:auto;aspect-ratio:720/440}
+.cs-line{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px 18px;max-width:760px}
 .cs-card{border:2px solid var(--line);border-radius:14px;background:var(--paper);padding:0;overflow:hidden;text-align:left}
 .cs-card canvas{display:block;width:100%;aspect-ratio:3/2}
 .cs-card span{display:block;padding:10px 14px 12px}
@@ -337,9 +342,11 @@ input,select,textarea,.btn{border-color:#E2CB9C}
     <div class="cs-stage" id="csStage"><canvas id="csCanvas"></canvas>
       <div class="cs-start" id="csStart"></div>
       <div class="cs-guide" id="csGuide" hidden></div>
+      <div class="cs-float" id="csFloat" hidden><div class="cs-float-bar"><b>옆모습 · <span id="csFloatName"></span></b><button type="button" class="btn sm" data-act="csBig" id="csBigBtn">크게</button><button type="button" class="btn sm" data-act="csFloat" aria-label="옆모습 끄기">✕</button></div><canvas id="csSide" width="720" height="440"></canvas></div>
       <div class="cs-tools" id="csTools" hidden>
         <button type="button" class="btn sm" id="csBefore">누르는 동안 원본</button>
         <button type="button" class="btn sm" data-act="csUndo">되돌리기</button>
+        <button type="button" class="btn sm" data-act="csFloat" id="csSideBtn">옆모습 끄기</button>
         <button type="button" class="btn sm" data-act="csDots" id="csDotsBtn">점 숨기기</button>
         <button type="button" class="btn sm" data-act="csZoom" data-z="0.77" aria-label="축소">－</button>
         <button type="button" class="btn sm" data-act="csZoom" data-z="1.3" aria-label="확대">＋</button>
@@ -361,7 +368,7 @@ input,select,textarea,.btn{border-color:#E2CB9C}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, setDoc, updateDoc, deleteDoc, getDocs, doc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 
 /* ───────── 기본 도구 ───────── */
 const $ = (s, r = document) => r.querySelector(s);
@@ -392,6 +399,7 @@ const firebaseConfig = {
 };
 const CACHE = "glowlog_local_cache";
 const AUTH_FLAG = "clair_auth_required";
+const LOGIN_AT = "clair_last_login", LOGIN_EMAIL = "clair_login_email";
 const UNSYNCED = "clair_unsynced_local";
 const lsGet = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
@@ -403,7 +411,7 @@ try {
   try { db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }
   catch (_) { db = getFirestore(app); }
   customersCol = collection(db, "customers");
-  auth = getAuth(app);
+  try { auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] }); } catch (_) { auth = getAuth(app); }
 } catch (e) { console.error(e); }
 
 /* ───────── 상태 ───────── */
@@ -1703,17 +1711,25 @@ function openSettings() {
     (user ? `<p>${esc(user.email)} 로그인 중</p><div class="muted">Firebase 콘솔 → Firestore Database → 규칙에 아래 내용을 게시하면 이 계정만 고객 정보를 볼 수 있습니다. 게시 전에 기존 규칙을 복사해 두세요.</div><pre>${esc(rulesText(user.uid))}</pre><button type="button" class="btn" data-act="logout">로그아웃</button>`
       : `<div class="alert" style="margin-bottom:10px">로그인 없이 데이터가 열리고 있습니다. Firebase 콘솔의 Authentication에서 이메일/비밀번호를 사용 설정하고 사용자를 추가한 뒤 여기서 로그인하세요.</div>${loginFields("s_")}<button type="button" class="btn pri" data-act="login" data-prefix="s_">로그인</button><div id="s_err" class="muted"></div>`));
 }
-const loginFields = (p) => field("이메일", input(p + "email", "", "email", 'autocomplete="username"')) + field("비밀번호", input(p + "pw", "", "password", 'autocomplete="current-password"'));
+const loginFields = (p) => field("이메일", input(p + "email", lsGet(LOGIN_EMAIL) || "", "email", 'name="username" autocomplete="username" autocapitalize="off"')) + field("비밀번호", input(p + "pw", "", "password", 'name="password" autocomplete="current-password"'));
+// 왜 다시 로그인하게 됐는지 화면에 알려 줌 (원인 확인용)
+function loginHint() {
+  const at = lsGet(LOGIN_AT), ua = navigator.userAgent, box = (t) => `<div class="alert" style="margin-bottom:10px;font-size:13px">${t}</div>`;
+  if (/KAKAOTALK|NAVER\(inapp/i.test(ua)) return box("지금 카카오톡·네이버 앱 안에서 열려 있어 로그인이 유지되지 않을 수 있습니다. 홈 화면의 끌레르뷰티 아이콘이나 사파리·크롬에서 열어 주세요.");
+  return at ? box(`이 기기에서 ${esc(at)}에 로그인했는데 풀렸습니다. (표시 A)`) : box("여기에는 로그인한 기록이 없습니다. 늘 같은 아이콘으로 열어 주세요. 시크릿(개인정보 보호) 창은 닫으면 로그인이 지워집니다. (표시 B)");
+}
+document.addEventListener("submit", (e) => { if (e.target.id === "loginForm") { e.preventDefault(); login("l_"); } });
 function showLogin() {
   closeModal(); closeEditor();
   byId("login").hidden = false;
-  if (!byId("l_email")) byId("loginBox").innerHTML = `<h2>끌레르뷰티</h2><p class="muted">고객 정보 보호를 위해 로그인해 주세요. 기기마다 처음 한 번만 필요합니다.</p>${loginFields("l_")}<button type="button" class="btn pri" style="width:100%" data-act="login" data-prefix="l_">로그인</button><div id="l_err" class="muted" role="alert" style="margin-top:8px"></div>`;
+  if (!byId("l_email")) byId("loginBox").innerHTML = `<h2>끌레르뷰티</h2><p class="muted">고객 정보 보호를 위해 로그인해 주세요. 기기마다 처음 한 번만 필요합니다.</p>${loginHint()}<form id="loginForm">${loginFields("l_")}<button type="submit" class="btn pri" style="width:100%">로그인</button></form><div id="l_err" class="muted" role="alert" style="margin-top:8px"></div>`;
 }
+function markLogin(email) { const n = new Date(); lsSet(LOGIN_AT, `${n.getMonth() + 1}월 ${n.getDate()}일 ${String(n.getHours()).padStart(2, "0")}:${String(n.getMinutes()).padStart(2, "0")}`); if (email) lsSet(LOGIN_EMAIL, email); navigator.storage?.persist?.().catch(() => {}); }
 async function login(p) {
   const err = byId(p + "err"); err.textContent = "확인 중...";
   try {
     await signInWithEmailAndPassword(auth, byId(p + "email").value.trim(), byId(p + "pw").value);
-    lsSet(AUTH_FLAG, "1"); err.textContent = "";
+    lsSet(AUTH_FLAG, "1"); err.textContent = ""; markLogin(byId(p + "email").value.trim());
     if (p === "s_") setTimeout(openSettings, 300);
   } catch (e) {
     err.textContent = e.code === "auth/operation-not-allowed" || e.code === "auth/configuration-not-found" ? "Firebase 콘솔에서 이메일/비밀번호 로그인을 먼저 사용 설정해 주세요." : e.code === "auth/network-request-failed" ? "인터넷 연결을 확인해 주세요." : "이메일 또는 비밀번호를 확인해 주세요.";
@@ -1821,7 +1837,7 @@ const CO = {
   vol: { name: "숱", list: [["s","가볍게","한 듯 안 한 듯"],["m","보통","자연스럽게 또렷하게"],["l","풍성하게","꽉 찬 느낌"]] },
   lcol: { name: "속눈썹 색", list: [["#17120f","블랙","눈매가 또렷해 보여요"],["#4f3120","브라운","인상이 부드러워 보여요"]] },
   shape: { name: "눈썹 모양", list: [["straight","일자","부드러운 인상 · 긴 얼굴에 잘 어울려요"],["semi","세미아치","가장 무난하고 자연스러워요"],["arch","아치","눈썹산이 올라가 시원해요 · 둥근 얼굴에 좋아요"],["round","둥근","곡선이 부드러워요 · 각진 얼굴에 좋아요"],["angle","각진","눈썹산이 또렷해 세련돼 보여요"]] },
-  tech: { name: "기법", list: [["hair","자연결","결을 한 올씩 그려요"],["combo","콤보","앞은 결, 뒤는 음영으로 채워요"],["powder","음영","화장한 듯 부드럽게 채워요"]] },
+  tech: { name: "기법", list: [["stroke","헤어스트록","가늘고 긴 결을 한 올씩 살려 그려요"],["hair","자연결","짧고 촘촘한 결로 자연스럽게 채워요"],["combo","콤보","앞은 결, 뒤는 음영으로 채워요"],["powder","음영","화장한 듯 부드럽게 채워요"]] },
   bcol: { name: "눈썹 색", list: [["#4a3226","다크브라운"],["#6d4a34","브라운"],["#8d6748","라이트브라운"],["#6a5b50","애쉬브라운"],["#55504c","그레이브라운"],["#33261f","블랙브라운"]].map(a => [...a, "머리색·피부톤에 맞춰 골라요"]) },
   liner: { name: "아이라인", list: [["thin","점막만","속눈썹 사이만 얇게 채워요"],["clear","또렷하게","점막 위로 살짝 보이게 그려요"],["wing","꼬리 살짝","눈꼬리를 살짝 빼서 그려요"]] }
 };
@@ -1830,7 +1846,7 @@ const csLabel = (k, v) => CO[k].list.find(x => x[0] === v)?.[1] || "";
 const csSecs = (part) => CPARTS[part][1].filter(k => !(CS.d.kind === "perm" ? ["curl","len","style","vol","lcol"] : ["pcurl"]).includes(k));
 let CS = null;
 const csNew = (cid) => ({ cid, mode: "compare", part: "lash", sec: "curl", img: null, taps: null, eyes: [], brows: [], view: { s: 1, x: 0, y: 0 }, dots: true, before: false, off: {}, sel: null, hist: [], side: false, picks: [], dirty: false,
-  d: { on: { lash: false, brow: false, liner: false }, kind: "ext", curl: "C", pcurl: "C", len: 11, style: "natural", vol: "m", lcol: "#17120f", shape: "semi", tech: "combo", bcol: "#6d4a34", dark: 0.75, thick: 1, high: 1, liner: "thin" } });
+  d: { on: { lash: false, brow: false, liner: false }, kind: "ext", curl: "C", pcurl: "C", len: 11, style: "natural", vol: "m", lcol: "#17120f", shape: "semi", tech: "combo", bcol: "#6d4a34", dark: 0.75, thick: 1, high: 1, liner: "thin", lthick: 1, ltail: 0 }, float: true, big: false, fpos: null });
 
 /* 그리기 도구 */
 const csRand = (a) => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -1896,12 +1912,13 @@ function drawLash(g, e, d) {
   }
   g.restore();
 }
+const LINE_W = { thin: .013, clear: .036, wing: .036 };
 function drawLiner(g, e, d) {
-  const f = csFrame(e.in, e.out, e.lid), open = f.n.y < 0, L = f.len, max = L * { thin: .013, clear: .036, wing: .036 }[d.liner], a = [], b = [], N = 40, t0 = .04;
-  for (let i = 0; i <= N; i++) { const k = i / N, t = t0 + (1 - t0) * k, p = lidPt(e, t), q = lidPt(e, Math.min(1, t + .01)), o = lidPt(e, t - .01), l = Math.hypot(q.x - o.x, q.y - o.y) || 1; let n = P(-(q.y - o.y) / l, (q.x - o.x) / l); if (n.x * f.n.x + n.y * f.n.y < 0) n = P(-n.x, -n.y); const h = max * Math.min(1, k * 1.5 + .08); a.push(mv(p, n, -L * .003, n, 0)); b.push(mv(p, n, d.liner !== "wing" && k > .93 ? h * (1 - (k - .93) / .07 * .8) : h, n, 0)); }
+  const f = csFrame(e.in, e.out, e.lid), open = f.n.y < 0, L = f.len, max = L * LINE_W[d.liner] * d.lthick, tail = d.ltail, a = [], b = [], N = 40, t0 = .04;
+  for (let i = 0; i <= N; i++) { const k = i / N, t = t0 + (1 - t0) * k, p = lidPt(e, t), q = lidPt(e, Math.min(1, t + .01)), o = lidPt(e, t - .01), l = Math.hypot(q.x - o.x, q.y - o.y) || 1; let n = P(-(q.y - o.y) / l, (q.x - o.x) / l); if (n.x * f.n.x + n.y * f.n.y < 0) n = P(-n.x, -n.y); const h = max * Math.min(1, k * 1.5 + .08); a.push(mv(p, n, -L * .003, n, 0)); b.push(mv(p, n, !tail && k > .93 ? h * (1 - (k - .93) / .07 * .8) : h, n, 0)); }
   const shape = (grow) => {
     g.beginPath(); a.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y));
-    if (d.liner === "wing") { const z = mv(e.out, f.u, L * .15, f.n, L * (open ? .055 : -.01)), c = mv(e.out, f.u, L * .06, f.n, 0), c2 = mv(b[N], f.u, L * .05, f.n, L * .005); g.quadraticCurveTo(c.x, c.y, z.x, z.y); g.quadraticCurveTo(c2.x, c2.y, b[N].x, b[N].y); }
+    if (tail) { const z = mv(e.out, f.u, L * .15 * tail, f.n, L * (open ? .055 : -.01) * Math.min(1.9, tail)), c = mv(e.out, f.u, L * .06 * tail, f.n, 0), c2 = mv(b[N], f.u, L * .05 * tail, f.n, L * .005 * tail); g.quadraticCurveTo(c.x, c.y, z.x, z.y); g.quadraticCurveTo(c2.x, c2.y, b[N].x, b[N].y); }
     for (let i = N; i >= 0; i--) g.lineTo(b[i].x, b[i].y); g.closePath(); g.fill(); if (grow) { g.lineWidth = grow; g.lineJoin = "round"; g.stroke(); }
   };
   g.save(); g.fillStyle = g.strokeStyle = "#1b120e"; g.globalAlpha = .16; shape(L * .012); g.globalAlpha = .88; shape(0); g.restore();
@@ -1918,22 +1935,22 @@ function drawBrow(g, b, e, d) {
   const at = (t, v) => mv(b.h, f.u, t * L, f.n, (spl(Math.min(1, Math.max(0, t))) * d.high + (v - .5) * lerpKeys(BW, t, true) * B.w * d.thick) * L);
   const sm = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
   g.save(); g.globalCompositeOperation = "multiply";
-  if (d.tech !== "hair") { // 음영: 가장자리가 풀어지도록 겹겹이
+  if (["combo","powder"].includes(d.tech)) { // 음영: 가장자리가 풀어지도록 겹겹이
     const pow = d.tech === "powder", rows = 11, hex = (a) => { const n = parseInt(d.bcol.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; };
     const gr = g.createLinearGradient(b.h.x, b.h.y, b.t.x, b.t.y); gr.addColorStop(0, hex(0)); gr.addColorStop(.07, hex(pow ? .1 : .03)); gr.addColorStop(.35, hex(pow ? .17 : .1)); gr.addColorStop(.65, hex(.22)); gr.addColorStop(1, hex(.24)); g.fillStyle = gr; g.globalAlpha = d.dark;
     for (let k = 0; k < rows; k++) { const q = k / (rows - 1), lo = -.07 + .3 * q, hi = 1.07 - .5 * q; g.beginPath(); for (let i = 0; i <= 40; i++) { const p = at(i / 40, hi); i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y); } for (let i = 40; i >= 0; i--) { const p = at(i / 40, lo); g.lineTo(p.x, p.y); } g.closePath(); g.fill(); }
     if (pow) { g.fillStyle = csMix(d.bcol, -.2); for (let i = 0; i < 1500; i++) { const t = Math.pow(r(), .85), p = at(t, .03 + .94 * r()); g.globalAlpha = d.dark * (.08 + .26 * sm(t * 1.6)); g.beginPath(); g.arc(p.x, p.y, L * (.0011 + .0012 * r()), 0, 7); g.fill(); } }
   }
   if (d.tech !== "powder") { // 결: 아래는 위·바깥으로, 위는 아래·바깥으로 모이게
-    const combo = d.tech === "combo", tones = [csMix(d.bcol, -.42), csMix(d.bcol, -.28), csMix(d.bcol, -.12)], W = L * .0068;
+    const combo = d.tech === "combo", fine = d.tech === "stroke", long = fine ? 1.5 : 1, tones = [csMix(d.bcol, -.42), csMix(d.bcol, -.28), csMix(d.bcol, -.12)], W = L * (fine ? .0054 : .0068);
     const hair = (t0, v0, t1, v1, ct, cv, al, wd) => { g.fillStyle = tones[Math.floor(r() * 3)]; g.globalAlpha = Math.min(1, d.dark * al); csHair(g, csQuad(at(t0, v0), at(ct, cv), at(Math.min(1, t1), v1)), W * wd, .45); };
-    [[0, 46], [.17, 42], [.34, 38]].forEach(([v, n], row) => { for (let i = 0; i < n; i++) {
-      const t0 = Math.pow((i + .5 * (row % 2) + r() * .5) / n, 1.02) * .92 + .006, k = sm(t0 / .3), dt = (.028 + .115 * k) * (.88 + .24 * r()) * (1 - .35 * sm((t0 - .6) / .4)), v0 = v + (r() - .5) * .08 + (t0 < .05 ? .06 : 0), v1 = t0 < .2 ? Math.min(1.04 - .22 * k, v0 + .78 - .14 * k) + (r() - .5) * .12 : Math.min(.74, v0 + .5) + (r() - .5) * .08;
-      hair(t0, v0, t0 + dt, v1, t0 + dt * (.18 + .12 * k), v0 + (v1 - v0) * .62, (.42 + .5 * sm(t0 / .16)) * (combo ? .85 : 1), t0 < .1 ? .85 : 1);
+    (fine ? [[0, 46], [.3, 28]] : [[0, 46], [.17, 42], [.34, 38]]).forEach(([v, n], row) => { for (let i = 0; i < n; i++) {
+      const t0 = Math.pow((i + .5 * (row % 2) + r() * .5) / n, 1.02) * .92 + .006, k = sm(t0 / .3), dt = (.028 + .115 * k * long) * (.88 + .24 * r() * (fine ? .5 : 1)) * (1 - .35 * sm((t0 - .6) / .4)), v0 = v + (r() - .5) * .08 + (t0 < .05 ? .06 : 0), v1 = t0 < .2 ? Math.min(1.04 - .22 * k, v0 + .78 - .14 * k) + (r() - .5) * .12 : Math.min(.74, v0 + .5) + (r() - .5) * .08;
+      hair(t0, v0, t0 + dt, v1, t0 + dt * (.18 + .12 * k), v0 + (v1 - v0) * .62, (.42 + .5 * sm(t0 / .16)) * (combo ? .85 : fine ? 1.25 : 1), t0 < .1 ? .85 : 1);
     } });
-    [[1, 40], [.84, 36], [.7, 30]].forEach(([v, n]) => { for (let i = 0; i < n; i++) {
-      const t0 = .15 + .78 * (i + r() * .6) / n, k = sm((t0 - .15) / .25), dt = (.085 + .075 * k) * (.88 + .24 * r()) * (1 - .4 * sm((t0 - .6) / .4)), v0 = v + (r() - .5) * .07 - .14 * (1 - k), v1 = Math.max(.42, v0 - .4) + (1 - k) * .3 + (r() - .5) * .08;
-      hair(t0, v0, t0 + dt, v1, t0 + dt * .48, v0 + .06, (.5 + .4 * k) * (combo ? .85 : 1), .95);
+    (fine ? [[1, 34], [.8, 22]] : [[1, 40], [.84, 36], [.7, 30]]).forEach(([v, n]) => { for (let i = 0; i < n; i++) {
+      const t0 = .15 + .78 * (i + r() * .6) / n, k = sm((t0 - .15) / .25), dt = (.085 + .075 * k) * (fine ? 1.3 : 1) * (.88 + .24 * r()) * (1 - .4 * sm((t0 - .6) / .4)), v0 = v + (r() - .5) * .07 - .14 * (1 - k), v1 = Math.max(.42, v0 - .4) + (1 - k) * .3 + (r() - .5) * .08;
+      hair(t0, v0, t0 + dt, v1, t0 + dt * .48, v0 + .06, (.5 + .4 * k) * (combo ? .85 : fine ? 1.25 : 1), .95);
     } });
   }
   g.restore();
@@ -2002,10 +2019,12 @@ function drawCurlAll(g, W, H, d) { // 모든 컬을 한 뿌리에서 겹쳐 비�
   const all = CO[key].list.map(([v, n]) => [v, n, curlLine(CURVES[d.kind][v])]).sort((a, b) => (a[0] === d[key]) - (b[0] === d[key]));
   all.forEach(([v, n, pts]) => { const on = v === d[key] && d.on.lash, z = pts[pts.length - 1], z0 = pts[pts.length - 4], a = Math.atan2(z.y - z0.y, z.x - z0.x); g.fillStyle = on ? "#1b120e" : "#B79A78"; csHair(g, pts.map(p => P(x + p.x * L, y - p.y * L)), on ? 15 : 9); g.font = `700 ${on ? 30 : 25}px "Noto Sans KR",sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = on ? "#6F4F12" : "#8B7355"; g.fillText(n.replace("컬", ""), x + z.x * L + Math.cos(a) * 26, y - z.y * L - Math.sin(a) * 24); });
 }
+const csLineText = (d) => `두께 약 ${(LINE_W[d.liner] * 28 * d.lthick).toFixed(1)}mm · 꼬리 ${d.ltail ? `약 ${(4.2 * d.ltail).toFixed(1)}mm` : "없음"}`;
+const csLinePreset = (v) => ({ liner: v, lthick: 1, ltail: v === "wing" ? 1 : 0 });
 const csSummary = (d) => [
   d.on.lash && (d.kind === "perm" ? `속눈썹펌 ${csLabel("pcurl", d.pcurl)}` : `속눈썹 연장 ${csLabel("curl", d.curl)} ${d.len}mm · ${csLabel("style", d.style)} · ${csLabel("vol", d.vol)} · ${csLabel("lcol", d.lcol)}`),
   d.on.brow && `눈썹 ${csLabel("shape", d.shape)} · ${csLabel("tech", d.tech)} · ${csLabel("bcol", d.bcol)}`,
-  d.on.liner && `아이라인 ${csLabel("liner", d.liner)}`].filter(Boolean);
+  d.on.liner && `아이라인 ${csLabel("liner", d.liner)} · ${csLineText(d)}`].filter(Boolean);
 
 /* 화면 */
 function openConsult(cid = null) { CS = csNew(cid); closeModal(); byId("cs").hidden = false; csRender(); }
@@ -2023,32 +2042,46 @@ function csRender() {
 }
 const csParts = () => `<div class="cs-opts">${Object.entries(CPARTS).map(([k, v]) => `<button type="button" class="chip ${CS.part === k ? "on" : ""}" data-act="csPart" data-k="${k}">${v[0]}</button>`).join("")}</div>`;
 const csOnOff = () => `<label class="check"><input type="checkbox" id="csOn" ${csIsOn(CS.part) ? "checked" : ""}> ${CPARTS[CS.part][0]} 적용하기</label>`;
+function csCard(cv, i) {
+  const g = cv.getContext("2d"), d = CS.d, v = CO[CS.sec].list[i][0], one = { ...d, [CS.sec]: v, ...(CS.sec === "liner" && v !== d.liner ? csLinePreset(v) : {}), on: { [CS.part]: true } };
+  if (csTwin()) drawTwin(g, cv.width, cv.height, one); else drawDesign(g, drawModel(g, cv.width, cv.height, CS.part === "brow"), one);
+}
+const csRange = (k, n, a, b) => `<label class="field"><span data-cslab="${k}">${n}</span><input type="range" data-csr="${k}" min="${a}" max="${b}" step="0.05" value="${CS.d[k]}"></label>`;
+const csLineLab = (k) => k === "lthick" ? `라인 두께 · 약 ${(LINE_W[CS.d.liner] * 28 * CS.d.lthick).toFixed(1)}mm` : `꼬리 길이 · ${CS.d.ltail ? `약 ${(4.2 * CS.d.ltail).toFixed(1)}mm` : "없음"}`;
+const csLineRanges = () => `<div class="cs-line">${csRange("lthick", csLineLab("lthick"), .4, 3)}${csRange("ltail", csLineLab("ltail"), 0, 2.5)}</div>`;
 const csTwin = () => CS.part === "lash" && ["kind","curl","pcurl","len"].includes(CS.sec);
 const csIsOn = (part) => CS.d.on[part] && !(CS.eyes.length && CS.eyes.every((_, i) => CS.off[part]?.[i]));
 const csSnap = () => { CS.hist.push(JSON.stringify({ d: CS.d, eyes: CS.eyes, brows: CS.brows, off: CS.off })); if (CS.hist.length > 40) CS.hist.shift(); };
 function csSetOn(part, on) { CS.d.on[part] = on; delete CS.off[part]; if (!on && CS.sel?.part === part) CS.sel = null; }
 const csIsColor = (k) => ["bcol","lcol"].includes(k);
+function csFloatUI() {
+  const el = byId("csFloat"), st = byId("csStage").getBoundingClientRect(), show = CS.mode === "photo" && CS.img && !CS.taps && CS.eyes.length && CS.float && CS.part === "lash" && csIsOn("lash");
+  el.hidden = !show; byId("csSideBtn").textContent = CS.float ? "옆모습 끄기" : "옆모습 켜기"; if (!show) return;
+  const sz = csFloatSize(); el.style.width = sz.w + "px"; const p = CS.fpos || P(st.width - sz.w - 10, 10);
+  el.style.left = Math.max(4, Math.min(st.width - sz.w - 4, p.x)) + "px"; el.style.top = Math.max(4, Math.min(st.height - sz.h - 4, p.y)) + "px";
+  byId("csFloatName").textContent = CS.d.kind === "perm" ? `펌 ${csLabel("pcurl", CS.d.pcurl)}` : `${csLabel("curl", CS.d.curl)} ${CS.d.len}mm`; byId("csBigBtn").textContent = CS.big ? "작게" : "크게";
+  drawSideEye(byId("csSide").getContext("2d"), 720, 440, { ...CS.d, on: { lash: true } });
+}
+function csFloatSize() { const st = byId("csStage").getBoundingClientRect(), w = Math.round(Math.min(CS.big ? 520 : 340, st.width * (CS.big ? .62 : st.width < 500 ? .5 : .4))); return { w, h: Math.round(w * 440 / 720) + 42 }; }
 function csPanel() {
-  const el = byId("csPanel"), d = CS.d, secs = csSecs(CS.part);
+  csFloatUI(); const el = byId("csPanel"), d = CS.d, secs = csSecs(CS.part);
   if (!secs.includes(CS.sec)) CS.sec = secs[0];
-  const sum = `<div class="cs-sum"><b>고른 디자인</b><br>${csSummary(d).map(esc).join("<br>") || "아직 없습니다. 마음에 드는 그림을 눌러 주세요."}</div>`;
+  const sum = `<div class="cs-sum" id="csSum"><b>고른 디자인</b><br>${csSummary(d).map(esc).join("<br>") || "아직 없습니다. 마음에 드는 그림을 눌러 주세요."}</div>`;
   if (CS.mode === "compare") {
     el.innerHTML = `<div class="between">${csParts()}${csOnOff()}</div>${secs.length > 1 ? `<div class="cs-opts">${secs.map(k => `<button type="button" class="chip ${CS.sec === k ? "on" : ""}" data-act="csSec" data-k="${k}">${CO[k].name}</button>`).join("")}</div>` : ""}
     <div class="muted">고른 그림을 한 번 더 누르면 취소됩니다.</div>${csTwin() && ["curl","pcurl"].includes(CS.sec) ? `<div class="cs-all"><b>옆에서 본 각도 한눈에 비교</b><canvas id="csAll" width="1120" height="560"></canvas></div>` : ""}
-    <div class="cs-cards ${csTwin() ? "twin" : ""}">${CO[CS.sec].list.map(([v, n, t], i) => { const on = csIsOn(CS.part) && d[CS.sec] === v; return `<button type="button" class="cs-card ${on ? "on" : ""}" data-act="csPick" data-k="${CS.sec}" data-i="${i}" aria-pressed="${on}"><canvas width="${csTwin() ? 1040 : 840}" height="${csTwin() ? 460 : 560}"></canvas><span><b>${n}</b><small>${t}</small></span></button>`; }).join("")}</div>${sum}<button type="button" class="btn pri" data-act="csMode" data-m="photo">이 디자인을 손님 사진에 대보기</button>`;
+    <div class="cs-cards ${csTwin() ? "twin" : ""}">${CO[CS.sec].list.map(([v, n, t], i) => { const on = csIsOn(CS.part) && d[CS.sec] === v; return `<button type="button" class="cs-card ${on ? "on" : ""}" data-act="csPick" data-k="${CS.sec}" data-i="${i}" aria-pressed="${on}"><canvas width="${csTwin() ? 1040 : 840}" height="${csTwin() ? 460 : 560}"></canvas><span><b>${n}</b><small>${t}</small></span></button>`; }).join("")}</div>${CS.part === "liner" ? csLineRanges() : ""}${sum}<button type="button" class="btn pri" data-act="csMode" data-m="photo">이 디자인을 손님 사진에 대보기</button>`;
     el.querySelectorAll(".cs-card canvas").forEach((cv, i) => {
-      const g = cv.getContext("2d"), one = { ...d, [CS.sec]: CO[CS.sec].list[i][0], on: { [CS.part]: true } };
-      if (csTwin()) drawTwin(g, cv.width, cv.height, one); else drawDesign(g, drawModel(g, cv.width, cv.height, CS.part === "brow"), one);
+      csCard(cv, i);
     });
     const all = byId("csAll"); if (all) drawCurlAll(all.getContext("2d"), 1120, 560, { ...d, on: { lash: csIsOn("lash") } });
     return;
   }
   if (!CS.img || CS.taps) { el.innerHTML = `${sum}<div class="muted">${CS.img ? "사진에서 눈 위치를 먼저 눌러 주세요." : "사진을 먼저 골라 주세요."}</div>`; return; }
   const top = el.scrollTop, range = (k, n, a, b) => `<label class="field">${n}<input type="range" data-csr="${k}" min="${a}" max="${b}" step="0.01" value="${d[k]}"></label>`;
-  el.innerHTML = `${csParts()}${csOnOff()}${CS.part === "lash" ? `<div><p class="cs-sub">옆모습 각도</p><canvas id="csSide" width="720" height="440"></canvas></div>` : ""}${secs.map(k => `<div><p class="cs-sub">${CO[k].name}</p><div class="cs-opts">${CO[k].list.map(([v, n], i) => `<button type="button" class="chip ${csIsOn(CS.part) && d[k] === v ? "on" : ""}" data-act="csPick" data-k="${k}" data-i="${i}" aria-pressed="${csIsOn(CS.part) && d[k] === v}">${csIsColor(k) ? `<i class="cs-dot" style="background:${v}"></i>` : ""}${n}</button>`).join("")}</div></div>`).join("")}
-  ${CS.part === "brow" ? `<div>${range("dark", "진하기", .3, 1)}${range("thick", "두께", .6, 1.6)}${range("high", "눈썹산 높이", .3, 1.8)}</div>` : CS.side ? "" : `<button type="button" class="btn sm" data-act="csClosed">눈 뜬 사진 / 감은 사진 바꾸기</button>`}
+  el.innerHTML = `${csParts()}${csOnOff()}${secs.map(k => `<div><p class="cs-sub">${CO[k].name}</p><div class="cs-opts">${CO[k].list.map(([v, n], i) => `<button type="button" class="chip ${csIsOn(CS.part) && d[k] === v ? "on" : ""}" data-act="csPick" data-k="${k}" data-i="${i}" aria-pressed="${csIsOn(CS.part) && d[k] === v}">${csIsColor(k) ? `<i class="cs-dot" style="background:${v}"></i>` : ""}${n}</button>`).join("")}</div></div>`).join("")}
+  ${CS.part === "brow" ? `<div>${range("dark", "진하기", .3, 1)}${range("thick", "두께", .6, 1.6)}${range("high", "눈썹산 높이", .3, 1.8)}</div>` : `${CS.part === "liner" ? csLineRanges() : ""}${CS.side ? "" : `<button type="button" class="btn sm" data-act="csClosed">눈 뜬 사진 / 감은 사진 바꾸기</button>`}`}
   ${sum}<button type="button" class="btn line" data-act="csKeep">비교용으로 담아두기</button>${CS.picks.length ? `<div class="cs-picks">${CS.picks.map((p, i) => `<button type="button" data-act="csLoad" data-i="${i}"><img src="${p.src}" alt=""><span>${i + 1}번 다시 보기</span></button>`).join("")}</div>` : ""}`;
-  const sd = byId("csSide"); if (sd) drawSideEye(sd.getContext("2d"), 720, 440, { ...d, on: { lash: csIsOn("lash") } });
   el.scrollTop = top;
 }
 const CS_STEPS = ["화면 왼쪽 눈의 <u>앞머리</u>(코 쪽)를 눌러 주세요", "같은 눈의 <u>눈꼬리</u>를 눌러 주세요", "화면 오른쪽 눈의 <u>앞머리</u>(코 쪽)를 눌러 주세요", "같은 눈의 <u>눈꼬리</u>를 눌러 주세요"], CS_SIDE = ["위 속눈썹이 <u>가장 앞으로 나온 곳</u>을 눌러 주세요", "<u>눈꼬리</u>를 눌러 주세요"];
@@ -2085,11 +2118,15 @@ function csFinishTaps() {
 /* 확대·이동 */
 const csBox = () => { const r = byId("csCanvas").getBoundingClientRect(); return { w: r.width || 1, h: r.height || 1, l: r.left, t: r.top }; };
 function csFitCanvas() { const cv = byId("csCanvas"), b = csBox(), k = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(b.w * k); cv.height = Math.round(b.h * k); }
-function csFitRect(x0, y0, x1, y1, pad) { const b = csBox(), s = Math.min(b.w / (x1 - x0), b.h / (y1 - y0)) * pad; CS.view = { s, x: b.w / 2 - (x0 + x1) / 2 * s, y: b.h / 2 - (y0 + y1) / 2 * s }; }
+function csFitRect(x0, y0, x1, y1, pad, a) { const b = a || { x: 0, y: 0, ...(({ w, h }) => ({ w, h }))(csBox()) }, s = Math.min(b.w / (x1 - x0), b.h / (y1 - y0)) * pad; CS.view = { s, x: b.x + b.w / 2 - (x0 + x1) / 2 * s, y: b.y + b.h / 2 - (y0 + y1) / 2 * s }; }
 const csFitView = () => CS.img && csFitRect(0, 0, CS.img.width, CS.img.height, 1);
 function csFocusEyes() {
   const p = [...CS.eyes.flatMap(e => [e.in, e.out, e.lid]), ...CS.brows.flatMap(b => [b.h, b.t])], xs = p.map(q => q.x), ys = p.map(q => q.y), L = Math.hypot(CS.eyes[0].in.x - CS.eyes[0].out.x, CS.eyes[0].in.y - CS.eyes[0].out.y);
-  csFitRect(Math.min(...xs) - L * .3, Math.min(...ys) - L * .6, Math.max(...xs) + L * .3, Math.max(...ys) + L * .6, 1);
+  const R = [Math.min(...xs) - L * .3, Math.min(...ys) - L * .5, Math.max(...xs) + L * .3, Math.max(...ys) + L * .45];
+  if (!CS.float) return csFitRect(...R, 1);
+  const b = csBox(), f = csFloatSize(), tool = b.w < 500 ? 96 : 60, beside = { x: 0, y: 0, w: b.w - f.w - 16, h: b.h - tool }, under = { x: 0, y: f.h + 14, w: b.w, h: b.h - f.h - 14 - tool }, fit = (a) => Math.min(a.w / (R[2] - R[0]), a.h / (R[3] - R[1])), side = fit(beside) >= fit(under);
+  csFitRect(...R, 1, side ? beside : under);
+  const e = CS.eyes[0]; CS.fpos = side ? P(b.w - f.w - 8, Math.max(8, mid(e.in, e.out).y * CS.view.s + CS.view.y - f.h * .6)) : P((b.w - f.w) / 2, 8); csFloatUI();
 }
 function csZoomAt(k, x, y) { const v = CS.view, s = Math.min(20, Math.max(.05, v.s * k)), q = s / v.s; CS.view = { s, x: x - (x - v.x) * q, y: y - (y - v.y) * q }; csDraw(); }
 const csDotsList = () => !CS.eyes.length || !CS.dots || !csIsOn(CS.part) ? [] : CS.part === "brow" ? CS.brows.filter((_, i) => !CS.off.brow?.[i]).flatMap(b => [[b, "h", "앞"], [b, "t", "꼬리"]]) : CS.eyes.filter((_, i) => !CS.off[CS.part]?.[i]).flatMap(e => [[e, "in", "앞"], [e, "lid", "위"], [e, "out", "꼬리"]]);
@@ -2158,11 +2195,13 @@ const CS_ACT = {
   csMode: (d) => { CS.mode = d.m; csRender(); if (d.m === "photo" && CS.eyes.length) { csFocusEyes(); csDraw(); } else if (d.m === "photo") { csFitView(); csDraw(); } byId("csPanel").scrollTop = 0; },
   csPart: (d) => { CS.part = d.k; CS.sel = null; if (CS.mode === "photo" && CS.eyes.length) { csSnap(); if (!csIsOn(d.k)) csSetOn(d.k, true); if (d.k === "liner") csSetOn("lash", false); } CS.sec = csSecs(d.k)[d.k === "lash" ? 1 : 0]; csPanel(); csDraw(); },
   csSec: (d) => { CS.sec = d.k; csPanel(); },
-  csPick: (d) => { const v = CO[d.k].list[Number(d.i)][0], again = csIsOn(CS.part) && CS.d[d.k] === v; csSnap(); CS.d[d.k] = v; if (again || !csIsOn(CS.part)) csSetOn(CS.part, !again); if (CS.part === "liner" && !again) csSetOn("lash", false); if (d.k === "kind" && !again) CS.sec = "kind"; CS.dirty = true; const t = byId("csPanel").scrollTop; csPanel(); byId("csPanel").scrollTop = t; csDraw(); },
+  csPick: (d) => { const v = CO[d.k].list[Number(d.i)][0], again = csIsOn(CS.part) && CS.d[d.k] === v; csSnap(); if (d.k === "liner" && !again) Object.assign(CS.d, csLinePreset(v)); CS.d[d.k] = v; if (again || !csIsOn(CS.part)) csSetOn(CS.part, !again); if (CS.part === "liner" && !again) csSetOn("lash", false); if (d.k === "kind" && !again) CS.sec = "kind"; CS.dirty = true; const t = byId("csPanel").scrollTop; csPanel(); byId("csPanel").scrollTop = t; csDraw(); },
   csOld: (d) => { const s = legacyOrMedia(getC(CS.cid), "photo").find(x => x.ref === d.ref)?.src; if (s) csLoadImg(s); },
   csNewPhoto: () => { Object.assign(CS, { img: null, taps: null, eyes: [], brows: [], off: {}, sel: null, hist: [], picks: [] }); csRender(); },
   csRetap: () => { Object.assign(CS, { taps: [], eyes: [], brows: [], off: {}, sel: null, hist: [] }); csRender(); csFitView(); csDraw(); },
   csTapUndo: () => { CS.taps.pop(); csStageUI(); }, csOneEye: csFinishTaps, csSideMode: () => { CS.side = !CS.side; csStageUI(); },
+  csFloat: () => { CS.float = !CS.float; if (CS.float && CS.part !== "lash") { CS.part = "lash"; if (!csIsOn("lash")) { csSnap(); csSetOn("lash", true); } csPanel(); } csFocusEyes(); csFloatUI(); csDraw(); },
+  csBig: () => { CS.big = !CS.big; csFocusEyes(); csDraw(); },
   csUndo: () => { const h = CS.hist.pop(); if (!h) return csToast("되돌릴 것이 없습니다."); Object.assign(CS, JSON.parse(h), { sel: null }); csPanel(); csDraw(); },
   csDots: () => { CS.dots = !CS.dots; csStageUI(); },
   csZoom: (d) => { const b = csBox(); csZoomAt(Number(d.z), b.w / 2, b.h / 2); },
@@ -2207,10 +2246,17 @@ const CS_ACT = {
     }
   }));
   cv.addEventListener("wheel", (e) => { if (!CS?.img) return; e.preventDefault(); const p = loc(e); csZoomAt(e.deltaY < 0 ? 1.1 : 1 / 1.1, p.x, p.y); }, { passive: false });
+  const fl = byId("csFloat"); let fd = null;
+  fl.addEventListener("pointerdown", (e) => { if (e.target.closest("button")) return; e.preventDefault(); fl.setPointerCapture(e.pointerId); fd = P(e.clientX - fl.offsetLeft, e.clientY - fl.offsetTop); });
+  fl.addEventListener("pointermove", (e) => { if (!fd || !CS) return; const st = byId("csStage"); CS.fpos = P(Math.max(4, Math.min(st.clientWidth - fl.offsetWidth - 4, e.clientX - fd.x)), Math.max(4, Math.min(st.clientHeight - fl.offsetHeight - 4, e.clientY - fd.y))); fl.style.left = CS.fpos.x + "px"; fl.style.top = CS.fpos.y + "px"; });
+  ["pointerup","pointercancel"].forEach(n => fl.addEventListener(n, () => { fd = null; }));
+  document.addEventListener("pointerdown", (e) => { if (CS && e.target.dataset?.csr) csSnap(); });
   const bf = byId("csBefore"), show = (on) => { if (CS) { CS.before = on; csDraw(); } };
   bf.addEventListener("pointerdown", (e) => { e.preventDefault(); show(true); }); ["pointerup","pointercancel","pointerleave"].forEach(n => bf.addEventListener(n, () => show(false))); bf.addEventListener("contextmenu", (e) => e.preventDefault());
   byId("csPhotoInput").addEventListener("change", (e) => { csFile(e.target.files).finally(() => { e.target.value = ""; }); });
-  document.addEventListener("input", (e) => { if (e.target.id === "csQ") csFind(e.target.value); else if (CS && e.target.dataset?.csr) { CS.d[e.target.dataset.csr] = Number(e.target.value); if (!csIsOn("brow")) csSetOn("brow", true); CS.dirty = true; csDraw(); } });
+  document.addEventListener("input", (e) => { if (e.target.id === "csQ") csFind(e.target.value); else if (CS && e.target.dataset?.csr) { CS.d[e.target.dataset.csr] = Number(e.target.value); const k = e.target.dataset.csr, part = k[0] === "l" ? "liner" : "brow"; if (!csIsOn(part)) { csSetOn(part, true); document.querySelectorAll("#csPanel [data-k=liner]").forEach(x => x.classList.toggle("on", x.dataset.i == CO.liner.list.findIndex(q => q[0] === CS.d.liner))); const c = byId("csOn"); if (c) c.checked = true; } CS.dirty = true;
+      if (part === "liner") { const s = document.querySelector(`[data-cslab="${k}"]`); if (s) s.textContent = csLineLab(k); const sm = byId("csSum"); if (sm) sm.innerHTML = `<b>고른 디자인</b><br>${csSummary(CS.d).map(esc).join("<br>")}`; if (CS.mode === "compare") { const i = CO.liner.list.findIndex(q => q[0] === CS.d.liner), cv = document.querySelectorAll(".cs-card canvas")[i]; if (cv) csCard(cv, i); } }
+      csDraw(); } });
   document.addEventListener("change", (e) => { if (CS && e.target.id === "csOn") { csSnap(); csSetOn(CS.part, e.target.checked); csPanel(); csDraw(); } });
   addEventListener("resize", () => { if (CS?.mode !== "photo" || !CS.img) return; csFitCanvas(); if (CS.eyes.length) csFocusEyes(); else csFitView(); csDraw(); });
 })();
@@ -2364,6 +2410,7 @@ if (!db || !auth) { S.sync = "오프라인 모드"; updateChrome(); }
 else onAuthStateChanged(auth, (user) => {
   dataUnsub?.(); dataUnsub = null;
   if (!user && lsGet(AUTH_FLAG) === "1") { customers = []; render(); showLogin(); return; }
+  if (user) { if (!lsGet(LOGIN_AT)) markLogin(user.email); else navigator.storage?.persist?.().catch(() => {}); }
   if (user && !customers.length) loadCache();
   subscribe(); watchMenu();
 });
