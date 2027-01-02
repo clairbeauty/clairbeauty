@@ -249,6 +249,48 @@ input,select,textarea,.btn{border-color:#E2CB9C}
 .fs-tabs{display:flex;gap:6px;overflow-x:auto;padding:6px 12px;background:var(--paper);flex:none;align-items:center}
 .fs-tabs button{flex:none;white-space:nowrap}
 .fs-pages{display:flex;align-items:center;gap:6px;flex:none;margin-left:auto;white-space:nowrap}
+
+/* ===== 상담 화면 ===== */
+.cs{position:fixed;inset:0;z-index:100;background:var(--ivory);display:flex;flex-direction:column}
+.cs[hidden],.cs [hidden]{display:none!important}
+.cs-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:calc(8px + var(--st)) 14px 8px;background:var(--paper);border-bottom:1px solid var(--line)}
+.cs-bar h2{margin-right:auto;min-width:0;overflow-wrap:anywhere}
+.cs-main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 340px}
+.cs-main.cmp{grid-template-columns:minmax(0,1fr)}
+.cs-stage{position:relative;min-width:0;min-height:0;background:#E9DFD5;overflow:hidden}
+.cs-stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.cs-start{position:absolute;inset:0;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:14px;padding:20px;text-align:center}
+.cs-old{display:flex;gap:8px;overflow-x:auto;max-width:100%}
+.cs-old button{border:1px solid var(--line);border-radius:10px;padding:0;background:none;flex:none;overflow:hidden}
+.cs-old img{display:block;width:96px;height:96px;object-fit:cover}
+.cs-guide{position:absolute;left:12px;right:12px;top:12px;margin:auto;max-width:520px;background:rgba(51,41,28,.92);color:#fff;border-radius:12px;padding:12px 16px;text-align:center;font-weight:700}
+.cs-guide .btn{color:var(--ink);margin:8px 3px 0}
+.cs-tools{position:absolute;left:10px;right:10px;bottom:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;pointer-events:none}
+.cs-tools .btn{pointer-events:auto;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.cs-panel{min-height:0;overflow:auto;background:var(--paper);border-left:1px solid var(--line);padding:14px;display:flex;flex-direction:column;gap:12px}
+.cmp .cs-panel{border:0;background:transparent;padding:14px 18px 30px}
+.cs-sub{font-weight:700;margin:0 0 6px}
+.cs-opts{display:flex;flex-wrap:wrap;gap:6px}
+.cs .chip{min-height:44px}
+.cs-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:12px}
+.cs-card{border:2px solid var(--line);border-radius:14px;background:var(--paper);padding:0;overflow:hidden;text-align:left}
+.cs-card canvas{display:block;width:100%;aspect-ratio:3/2}
+.cs-card span{display:block;padding:10px 14px 12px}
+.cs-card b{font-size:17px;display:block}
+.cs-card small{color:var(--muted);font-size:13px}
+.cs-card.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+.cs-card.on b::after{content:"선택";float:right;font-size:12px;background:var(--gold-soft);border-radius:99px;padding:2px 10px}
+.cs-dot{display:inline-block;width:18px;height:18px;border-radius:50%;vertical-align:-4px;margin-right:6px;border:1px solid rgba(0,0,0,.15)}
+.cs input[type=range]{padding:0;border:0;background:transparent;accent-color:var(--green);min-height:40px}
+.cs-sum{background:var(--gold-soft);border-radius:10px;padding:10px 12px;font-size:13px}
+.cs-picks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cs-picks button{padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;font-size:12px}
+.cs-picks img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover}
+.cs-picks span{display:block;padding:5px}
+.cs-find{position:absolute;inset:0;z-index:5;background:rgba(20,30,25,.5);display:flex;align-items:flex-start;justify-content:center;padding:calc(50px + var(--st)) 14px 14px}
+.cs-toast{position:absolute;left:0;right:0;top:calc(76px + var(--st));margin:auto;width:max-content;max-width:90%;background:#33291C;color:#fff;border-radius:99px;padding:10px 20px;font-weight:700;z-index:6}
+@media (max-width:899px){.cs-main:not(.cmp){grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 40%}.cs-main:not(.cmp) .cs-panel{border-left:0;border-top:1px solid var(--line)}}
+@media (max-width:767px){.cs-bar .btn{min-height:40px;padding:6px 10px;font-size:13px}.cs-bar h2{width:100%}.cs-tools .btn{padding:4px 8px}}
 </style>
 </head>
 <body>
@@ -278,6 +320,33 @@ input,select,textarea,.btn{border-color:#E2CB9C}
   <div class="fs-body"><div class="stage"><img id="fsBgImg" alt="차트 양식"><canvas id="fsCanvas"></canvas></div></div>
 </div>
 
+<div class="cs" id="cs" hidden>
+  <div class="cs-bar">
+    <h2 id="csTitle"></h2>
+    <button type="button" class="chip" data-act="csMode" data-m="compare">디자인 비교</button>
+    <button type="button" class="chip" data-act="csMode" data-m="photo">사진에 대보기</button>
+    <button type="button" class="btn gold" data-act="csSave">저장</button>
+    <button type="button" class="btn" data-act="csClose">닫기</button>
+  </div>
+  <div class="cs-main" id="csMain">
+    <div class="cs-stage" id="csStage"><canvas id="csCanvas"></canvas>
+      <div class="cs-start" id="csStart"></div>
+      <div class="cs-guide" id="csGuide" hidden></div>
+      <div class="cs-tools" id="csTools" hidden>
+        <button type="button" class="btn sm" id="csBefore">누르는 동안 원본</button>
+        <button type="button" class="btn sm" data-act="csDots" id="csDotsBtn">점 숨기기</button>
+        <button type="button" class="btn sm" data-act="csZoom" data-z="0.77" aria-label="축소">－</button>
+        <button type="button" class="btn sm" data-act="csZoom" data-z="1.3" aria-label="확대">＋</button>
+        <button type="button" class="btn sm" data-act="csRetap">위치 다시</button>
+        <button type="button" class="btn sm" data-act="csNewPhoto">다른 사진</button>
+      </div>
+    </div>
+    <div class="cs-panel" id="csPanel"></div>
+  </div>
+  <div class="cs-find" id="csFind" hidden><div class="box"><div class="between" style="margin-bottom:10px"><h2>어느 손님에게 저장할까요?</h2><button type="button" class="btn sm" data-act="csFindClose">닫기</button></div><input id="csQ" aria-label="손님 검색" placeholder="이름·초성·전화번호" autocomplete="off"><div id="csFindList"></div></div></div>
+  <div class="cs-toast" id="csToast" role="status" hidden></div>
+</div>
+<input id="csPhotoInput" type="file" accept="image/*" hidden>
 <input id="quickPhotoInput" type="file" accept="image/*" multiple hidden>
 <input id="customChartInput" type="file" accept="image/*" hidden>
 <div id="login" hidden><div class="box" id="loginBox" style="max-width:380px"></div></div>
@@ -482,8 +551,8 @@ function addMedia(cid, item) {
 }
 
 /* ───────── 화면 틀 ───────── */
-const NAV_P = [["home","대시보드"],["booking","예약"],["customers","고객"],["sales","매출 · 통계"],["prepaid","선불권"],["settings","백업 · 설정"]];
-const NAV_T = [["home","홈"],["booking","예약"],["customers","고객"],["sales","매출"],["settings","설정"]];
+const NAV_P = [["home","대시보드"],["booking","예약"],["customers","고객"],["consult","상담"],["sales","매출 · 통계"],["prepaid","선불권"],["settings","백업 · 설정"]];
+const NAV_T = [["home","홈"],["booking","예약"],["customers","고객"],["consult","상담"],["sales","매출"],["settings","설정"]];
 const NAV_M = [["home","홈"],["booking","예약"],["customers","고객"],["menu","전체"]];
 function renderShell() {
   document.body.className = "d-" + dev;
@@ -508,6 +577,7 @@ function updateChrome() {
 }
 function go(route) {
   if (route === "settings") return openSettings();
+  if (route === "consult") return openConsult();
   if (route === "prepaid") { S.filter = "선불권 보유"; route = "customers"; }
   else if (route === "customers") S.filter = "전체";
   S.route = route;
@@ -565,7 +635,7 @@ function homeHTML() {
 }
 function menuHTML() {
   const item = (act, title, sub, extra = "") => `<button type="button" class="li" data-act="${act}" ${extra}><span><b>${title}</b><small>${sub}</small></span><span class="muted">›</span></button>`;
-  return `<div class="stack"><h1>전체 메뉴</h1><section class="card">${item("nav","매출 · 장부 · 통계","매출 확인과 분석",'data-to="sales"')}${item("newSale","매출 입력","시술·제품·정액권·횟수권")}${item("nav","선불권","정액금·횟수권 보유 고객",'data-to="prepaid"')}${item("alerts","만료예정 알림","30일 이내")}${item("menuSettings","메뉴 설정","서비스 메뉴·정액권·횟수권")}${item("settings","백업 · 설정","엑셀 업로드, 백업, 로그인")}${item("reload","새로고침","화면 다시 불러오기")}</section></div>`;
+  return `<div class="stack"><h1>전체 메뉴</h1><section class="card">${item("nav","매출 · 장부 · 통계","매출 확인과 분석",'data-to="sales"')}${item("newSale","매출 입력","시술·제품·정액권·횟수권")}${item("consult","디자인 상담","디자인 비교·사진에 대보기")}${item("nav","선불권","정액금·횟수권 보유 고객",'data-to="prepaid"')}${item("alerts","만료예정 알림","30일 이내")}${item("menuSettings","메뉴 설정","서비스 메뉴·정액권·횟수권")}${item("settings","백업 · 설정","엑셀 업로드, 백업, 로그인")}${item("reload","새로고침","화면 다시 불러오기")}</section></div>`;
 }
 
 /* ───────── 예약 ───────── */
@@ -694,7 +764,7 @@ function renderDetailInto() {
   const tabs = [["record","사진·상담"],["history","방문 내역"],["prepaid","선불권"],["docs","내 차트"]];
   const tabBody = { record: recordTab, history: (x) => `<section class="card">${visitRows(x)}</section>`, prepaid: passTab, docs: docTab }[S.detailTab](c);
   const head = `<div class="between"><div>${dev === "m" ? `<button type="button" class="btn sm" data-act="back">← 목록</button>` : ""}<h1>${esc(c.name)} <span class="muted">${esc(c.gender || "♀")}</span></h1><div class="muted">${esc(c.phone || "연락처 없음")}${c.phone ? ` · <a class="btn sm line" href="tel:${esc(c.phone.replace(/[^0-9+]/g, ""))}">전화</a> <a class="btn sm line" href="sms:${esc(c.phone.replace(/[^0-9+]/g, ""))}">문자</a>` : ""}${c.birth ? `<br>생년월일 ${esc(c.birth)}` : ""}</div></div>
-    <div class="row"><button type="button" class="btn" data-act="editCust">정보수정</button><button type="button" class="btn line" data-act="newBooking" data-id="${c.id}">예약</button><button type="button" class="btn pri" data-act="newSale" data-id="${c.id}">매출 입력</button></div></div>`;
+    <div class="row"><button type="button" class="btn" data-act="editCust">정보수정</button><button type="button" class="btn gold" data-act="consult" data-id="${c.id}">상담</button><button type="button" class="btn line" data-act="newBooking" data-id="${c.id}">예약</button><button type="button" class="btn pri" data-act="newSale" data-id="${c.id}">매출 입력</button></div></div>`;
   const info = `<div class="stack">${c.memo ? `<div class="alert"><b>고객 메모</b>\n${esc(c.memo)}</div>` : ""}<section class="card stack">${walletHTML(c)}<div class="muted">최근예약 ${esc(nextBookingOf(c.visits || []) || c.nextBooking || "-")}<br>최근방문 ${esc(last?.v.date || "-")}<br>총매출(실결제) ${num(total)}원</div></section></div>`;
   const content = `<div class="stack"><div class="chips">${tabs.map(([k, n]) => `<button type="button" class="chip ${S.detailTab === k ? "on" : ""}" data-act="detailTab" data-tab="${k}">${n}</button>`).join("")}</div>${tabBody}</div>`;
   el.innerHTML = `<div class="stack">${head}${dev === "p" ? `<div class="detail-cols">${info}${content}</div>` : info + content}</div>`;
@@ -1734,8 +1804,306 @@ async function importExcel(files) {
   } catch (err) { console.error(err); status.textContent = "오류가 발생했습니다. 파일 형식(.xlsx/.csv)을 확인해 주세요."; }
 }
 
+/* ───────── 상담: 디자인 비교 · 사진에 대보기 ─────────
+   저장할 때만 기존 '시술 사진'(media, type: photo)에 한 장 추가합니다. 사진은 저장 전까지 기기 안에만 있습니다. */
+const CO = {
+  kind: { name: "시술", list: [["ext","속눈썹 연장","가모를 붙여 길이와 숱을 더해요"],["perm","속눈썹펌","내 속눈썹을 그대로 올려요"]] },
+  curl: { name: "컬", list: [["J","J컬","내 속눈썹처럼 살짝만 올라가요"],["C","C컬","자연스럽게 올라가는 기본 컬"],["CC","CC컬","C컬보다 또렷하게 올라가요"],["D","D컬","가장 동그랗게 말려 올라가요"],["L","L컬","뿌리에서 곧게 뻗다 꺾여 올라가요"]] },
+  len: { name: "길이", list: [8,9,10,11,12,13,14].map(n => [n, n + "mm", n < 10 ? "내 속눈썹에 가까운 길이" : n < 12 ? "부담 없이 또렷한 길이" : "길고 화려한 길이"]) },
+  style: { name: "디자인", list: [["natural","내추럴","전체 길이가 고르게 이어져요"],["doll","인형눈","가운데가 길어 눈이 동그래 보여요"],["cat","눈꼬리 강조","뒤로 갈수록 길어 눈매가 길어 보여요"],["wispy","가닥가닥","긴 가닥을 사이사이 섞어요"]] },
+  vol: { name: "숱", list: [["s","가볍게","한 듯 안 한 듯"],["m","보통","자연스럽게 또렷하게"],["l","풍성하게","꽉 찬 느낌"]] },
+  lcol: { name: "속눈썹 색", list: [["#17120f","블랙","눈매가 또렷해 보여요"],["#4f3120","브라운","인상이 부드러워 보여요"]] },
+  shape: { name: "눈썹 모양", list: [["straight","일자","부드럽고 편안한 느낌"],["semi","세미아치","가장 무난하고 자연스러워요"],["arch","아치","눈썹산이 올라가 시원해 보여요"],["round","둥근","곡선이 부드럽게 이어져요"],["angle","각진","눈썹산이 또렷해 세련돼 보여요"]] },
+  tech: { name: "기법", list: [["hair","자연결","결을 한 올씩 그려요"],["combo","콤보","앞은 결, 뒤는 음영으로 채워요"],["powder","음영","화장한 듯 부드럽게 채워요"]] },
+  bcol: { name: "눈썹 색", list: [["#4a3226","다크브라운"],["#6d4a34","브라운"],["#8d6748","라이트브라운"],["#6a5b50","애쉬브라운"],["#55504c","그레이브라운"],["#33261f","블랙브라운"]].map(a => [...a, "머리색·피부톤에 맞춰 골라요"]) },
+  liner: { name: "아이라인", list: [["thin","점막만","속눈썹 사이만 얇게 채워요"],["clear","또렷하게","점막 위로 살짝 보이게 그려요"],["wing","꼬리 살짝","눈꼬리를 살짝 빼서 그려요"]] }
+};
+const CPARTS = { lash: ["속눈썹", ["kind","curl","len","style","vol","lcol"]], brow: ["눈썹 반영구", ["shape","tech","bcol"]], liner: ["아이라인", ["liner"]] };
+const csLabel = (k, v) => CO[k].list.find(x => x[0] === v)?.[1] || "";
+const csSecs = (part) => CPARTS[part][1].filter(k => !(CS.d.kind === "perm" && ["len","vol","lcol"].includes(k)));
+let CS = null;
+const csNew = (cid) => ({ cid, mode: "compare", part: "lash", sec: "curl", img: null, taps: null, eyes: [], brows: [], view: { s: 1, x: 0, y: 0 }, dots: true, before: false, picks: [], dirty: false,
+  d: { on: { lash: true, brow: false, liner: false }, kind: "ext", curl: "C", len: 11, style: "natural", vol: "m", lcol: "#17120f", shape: "semi", tech: "combo", bcol: "#6d4a34", dark: 0.75, thick: 1, high: 1, liner: "thin" } });
+
+/* 그리기 도구 */
+const csRand = (a) => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const P = (x, y) => ({ x, y }), mid = (a, b) => P((a.x + b.x) / 2, (a.y + b.y) / 2), mv = (p, u, a, n, b) => P(p.x + u.x * a + n.x * b, p.y + u.y * a + n.y * b);
+function csFrame(a, b, toward) {
+  const len = Math.hypot(b.x - a.x, b.y - a.y) || 1, u = P((b.x - a.x) / len, (b.y - a.y) / len);
+  let n = P(u.y, -u.x); const m = mid(a, b);
+  if ((toward.x - m.x) * n.x + (toward.y - m.y) * n.y < 0) n = P(-n.x, -n.y);
+  return { len, u, n };
+}
+function lerpKeys(keys, t, smooth) {
+  for (let i = 1; i < keys.length; i++) if (t <= keys[i][0]) { const [a, x] = keys[i - 1], [b, y] = keys[i]; let k = (t - a) / (b - a || 1); if (smooth) k = (1 - Math.cos(k * Math.PI)) / 2; return x + (y - x) * k; }
+  return keys[keys.length - 1][1];
+}
+// 옆에서 본 속눈썹 곡선 (길이 1 기준, x 앞으로 · y 위로)
+function curlLine(curl) {
+  const turn = { J: 45, C: 92, CC: 112, D: 138, L: 88 }[curl], start = { J: -6, C: -8, CC: -6, D: -4, L: 0 }[curl], pts = [P(0, 0)], N = 24;
+  for (let i = 0; i < N; i++) { const t = (i + .5) / N, k = curl === "L" ? Math.min(1, Math.max(0, (t - .22) / .3)) : t, a = (start + turn * k) * Math.PI / 180, q = pts[i]; pts.push(P(q.x + Math.cos(a) / N, q.y + Math.sin(a) / N)); }
+  return pts;
+}
+const lidPt = (e, t) => { const c = P(2 * e.lid.x - (e.in.x + e.out.x) / 2, 2 * e.lid.y - (e.in.y + e.out.y) / 2), s = 1 - t; return P(s * s * e.in.x + 2 * s * t * c.x + t * t * e.out.x, s * s * e.in.y + 2 * s * t * c.y + t * t * e.out.y); };
+function drawLash(g, e, d) {
+  const f = csFrame(e.in, e.out, e.lid), perm = d.kind === "perm", r = csRand(7), mm = f.len / 28;
+  const line = curlLine(d.curl), rise = .22 + .78 * Math.max(...line.map(p => p.y));
+  const n = perm ? 58 : { s: 48, m: 78, l: 125 }[d.vol], len = (perm ? 8.5 : d.len) * mm * rise, w = f.len * (perm ? .0045 : d.vol === "l" ? .0068 : .0058);
+  g.save(); g.fillStyle = perm ? "#2a1f19" : d.lcol; g.globalAlpha = .92;
+  const one = (t, k, a) => {
+    const p = lidPt(e, t), L = len * k, dir = P(f.n.x * Math.cos(a) + f.u.x * Math.sin(a), f.n.y * Math.cos(a) + f.u.y * Math.sin(a)), side = P(-dir.y, dir.x);
+    const tip = P(p.x + dir.x * L, p.y + dir.y * L), c = P(p.x + dir.x * L * .5 + f.u.x * Math.sin(a) * L * .28, p.y + dir.y * L * .5 + f.u.y * Math.sin(a) * L * .28);
+    g.beginPath(); g.moveTo(p.x - side.x * w, p.y - side.y * w); g.quadraticCurveTo(c.x - side.x * w * .7, c.y - side.y * w * .7, tip.x, tip.y); g.quadraticCurveTo(c.x + side.x * w * .7, c.y + side.y * w * .7, p.x + side.x * w, p.y + side.y * w); g.fill();
+  };
+  const ang = (t) => -.42 + 1.22 * t;
+  for (let i = 0; i < n; i++) {
+    const t = .05 + .93 * i / (n - 1), s = Math.sin(Math.PI * t);
+    let k = perm || d.style === "natural" ? .68 + .32 * Math.pow(s, .6) : d.style === "doll" ? .42 + .58 * Math.pow(s, 2) : d.style === "cat" ? (t < .88 ? .38 + .62 * t / .88 : 1 - (t - .88) * 1.3) : .5 + .16 * s;
+    if (perm) k *= d.style === "cat" ? .8 + .3 * t : d.style === "doll" ? .8 + .25 * s : 1;
+    one(t, k * (.93 + .1 * r()), ang(t) + (r() - .5) * .16);
+  }
+  if (!perm && d.style === "wispy") for (let j = 0; j < 8; j++) { const t = .12 + .8 * j / 7; for (let q = -2; q <= 2; q++) one(t + q * .009, .78 + .22 * Math.sin(Math.PI * t) + .08 * t, ang(t) - q * .035); }
+  g.restore();
+}
+function drawLiner(g, e, d) {
+  const f = csFrame(e.in, e.out, e.lid), open = f.n.y < 0, max = f.len * { thin: .014, clear: .032, wing: .03 }[d.liner], a = [], b = [];
+  for (let i = 0; i <= 30; i++) { const t = .03 + .97 * i / 30, p = lidPt(e, t); a.push(p); b.push(mv(p, f.u, 0, f.n, max * Math.min(1, .25 + t * 1.1))); }
+  g.save(); g.fillStyle = "#1d1512"; g.globalAlpha = .85; g.beginPath(); a.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y));
+  if (d.liner === "wing") { const z = mv(e.out, f.u, f.len * .13, f.n, f.len * (open ? .05 : -.02)); g.lineTo(z.x, z.y); }
+  b.reverse().forEach(p => g.lineTo(p.x, p.y)); g.closePath(); g.fill(); g.restore();
+}
+const BROW = { straight: [[0,0],[.35,.03],[.7,.035],[1,0]], semi: [[0,0],[.35,.05],[.65,.095],[1,0]], arch: [[0,0],[.3,.06],[.63,.165],[1,0]], round: [[0,0],[.25,.085],[.52,.14],[.78,.095],[1,0]], angle: [[0,0],[.66,.165],[.72,.165],[1,0]] };
+const BW = [[0,.085],[.06,.125],[.45,.13],[.68,.105],[.86,.055],[1,.008]];
+function drawBrow(g, b, e, d) {
+  const em = mid(e.in, e.out), f = csFrame(b.h, b.t, P(2 * mid(b.h, b.t).x - em.x, 2 * mid(b.h, b.t).y - em.y)), L = f.len, r = csRand(11);
+  const c = (t) => lerpKeys(BROW[d.shape], t, d.shape !== "angle") * d.high, w = (t) => lerpKeys(BW, t, true) * d.thick;
+  const at = (t, v) => mv(b.h, f.u, t * L, f.n, (c(t) + (v - .5) * w(t)) * L); // v: 0 아래선, 1 윗선
+  const path = () => { g.beginPath(); for (let i = 0; i <= 40; i++) { const p = at(i / 40, 1); i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y); } for (let i = 40; i >= 0; i--) { const p = at(i / 40, 0); g.lineTo(p.x, p.y); } g.closePath(); };
+  g.save(); g.globalCompositeOperation = "multiply"; g.fillStyle = g.strokeStyle = d.bcol; g.lineCap = "round";
+  if (d.tech !== "hair") {
+    const soft = d.tech === "combo" ? .05 : .16, gr = g.createLinearGradient(b.h.x, b.h.y, b.t.x, b.t.y), hex = (a) => d.bcol + Math.round(a * 255).toString(16).padStart(2, "0");
+    gr.addColorStop(0, hex(soft)); gr.addColorStop(.35, hex(d.tech === "combo" ? .34 : .5)); gr.addColorStop(.7, hex(.72)); gr.addColorStop(1, hex(.72));
+    g.globalAlpha = d.dark; g.shadowColor = d.bcol; g.shadowBlur = L * .012; g.fillStyle = gr; path(); g.fill(); g.shadowBlur = 0; g.fillStyle = d.bcol;
+    const dot = Math.max(.35, L * .0026);
+    for (let i = 0; i < 620; i++) { const t = Math.pow(r(), .8), p = at(t, .04 + .92 * r()); g.globalAlpha = d.dark * (.12 + .3 * t); g.beginPath(); g.arc(p.x, p.y, dot, 0, 7); g.fill(); }
+  }
+  if (d.tech !== "powder") {
+    const n = d.tech === "hair" ? 190 : 120; g.lineWidth = Math.max(.5, L * .0062);
+    for (let i = 0; i < n; i++) {
+      const t = Math.min(.97, d.tech === "combo" ? Math.pow(r(), 1.5) * .8 : i / n * .97 + r() * .02), upper = r() > .55 && t > .18, v0 = upper ? .98 : .03 + r() * .45;
+      const t1 = Math.min(1, t + .035 + .085 * Math.min(1, t * 2.2) * (.7 + .6 * r())), v1 = upper ? .5 + r() * .1 : Math.min(.97, v0 + .5 + .25 * r()), p = at(t, v0), q = at(t1, v1), m = at((t + t1) / 2 - .008, (v0 + v1) / 2 + (upper ? -.03 : .05));
+      g.globalAlpha = d.dark * (.45 + .5 * Math.min(1, t * 2.5)); g.beginPath(); g.moveTo(p.x, p.y); g.quadraticCurveTo(m.x, m.y, q.x, q.y); g.stroke();
+    }
+  }
+  g.restore();
+}
+function drawDesign(g, geo, d) {
+  geo.eyes.forEach((e, i) => { if (d.on.brow) drawBrow(g, geo.brows[i], e, d); if (d.on.liner) drawLiner(g, e, d); if (d.on.lash) drawLash(g, e, d); });
+}
+/* 비교용 그림 눈 */
+function drawModel(g, W, H, brow) {
+  const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, "#F6E0D0"); gr.addColorStop(1, "#EBCBB6"); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  const y = H * (brow ? .74 : .68), L = W * (brow ? .46 : .56), ix = W * (brow ? .7 : .78), e = { in: P(ix, y + L * .03), out: P(ix - L, y - L * .03), lid: P(ix - L * .5, y - L * .235) };
+  const low = P(ix - L * .55, y + L * .33);
+  g.save(); g.beginPath(); g.moveTo(e.in.x, e.in.y); for (let i = 1; i <= 24; i++) { const p = lidPt(e, i / 24); g.lineTo(p.x, p.y); } g.quadraticCurveTo(low.x, low.y, e.in.x, e.in.y); g.closePath();
+  g.fillStyle = "#FDF9F5"; g.fill(); g.clip();
+  const cx = ix - L * .51, cy = y - L * .065, R = L * .185, ir = g.createRadialGradient(cx, cy, R * .2, cx, cy, R); ir.addColorStop(0, "#3a2417"); ir.addColorStop(.75, "#6b4529"); ir.addColorStop(1, "#3b2416");
+  g.fillStyle = ir; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill(); g.fillStyle = "#150d09"; g.beginPath(); g.arc(cx, cy, R * .45, 0, 7); g.fill(); g.fillStyle = "#fff"; g.beginPath(); g.arc(cx + R * .3, cy - R * .38, R * .15, 0, 7); g.fill();
+  g.strokeStyle = "rgba(90,60,45,.25)"; g.lineWidth = L * .05; g.beginPath(); for (let i = 0; i <= 24; i++) { const p = lidPt(e, i / 24); i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y); } g.stroke(); g.restore();
+  g.strokeStyle = "rgba(120,75,55,.75)"; g.lineWidth = L * .008; g.beginPath(); for (let i = 0; i <= 24; i++) { const p = lidPt(e, i / 24); i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y); } g.stroke();
+  g.strokeStyle = "rgba(150,100,78,.45)"; g.beginPath(); for (let i = 2; i <= 23; i++) { const p = lidPt(e, i / 24), h = L * .075 * Math.sin(Math.PI * Math.min(1, i / 24 + .12)); i > 2 ? g.lineTo(p.x, p.y - h) : g.moveTo(p.x, p.y - h); } g.stroke();
+  return { eyes: [e], brows: [{ h: P(ix + L * .06, y - L * .62), t: P(ix - L * 1.22, y - L * .58) }] };
+}
+function drawSide(g, W, H, d) { // 컬 비교: 옆모습
+  g.fillStyle = "#F8EBDF"; g.fillRect(0, 0, W, H);
+  const x = W * .34, y = H * .74, L = W * .4; g.fillStyle = "#EBCBB6"; g.beginPath(); g.moveTo(0, 0); g.lineTo(W * .2, 0); g.bezierCurveTo(W * .2, H * .35, x, H * .5, x, y); g.quadraticCurveTo(x - W * .03, y + H * .05, W * .12, H); g.lineTo(0, H); g.closePath(); g.fill();
+  g.strokeStyle = "rgba(150,100,78,.5)"; g.lineWidth = W * .005; g.beginPath(); g.moveTo(W * .1, H * .42); g.quadraticCurveTo(W * .24, H * .5, x - W * .01, y - H * .05); g.stroke();
+  const pts = curlLine(d.curl), n = pts.length - 1;
+  g.strokeStyle = d.kind === "perm" ? "#2a1f19" : d.lcol; g.lineCap = "round";
+  for (let i = 1; i <= n; i++) { g.lineWidth = W * .016 * (1 - i / n * .85); g.beginPath(); g.moveTo(x + pts[i - 1].x * L, y - pts[i - 1].y * L); g.lineTo(x + pts[i].x * L, y - pts[i].y * L); g.stroke(); }
+}
+const csSummary = (d) => [
+  d.on.lash && (d.kind === "perm" ? `속눈썹펌 ${csLabel("curl", d.curl)} · ${csLabel("style", d.style)}` : `속눈썹 연장 ${csLabel("curl", d.curl)} ${d.len}mm · ${csLabel("style", d.style)} · ${csLabel("vol", d.vol)} · ${csLabel("lcol", d.lcol)}`),
+  d.on.brow && `눈썹 ${csLabel("shape", d.shape)} · ${csLabel("tech", d.tech)} · ${csLabel("bcol", d.bcol)}`,
+  d.on.liner && `아이라인 ${csLabel("liner", d.liner)}`].filter(Boolean);
+
+/* 화면 */
+function openConsult(cid = null) { CS = csNew(cid); closeModal(); byId("cs").hidden = false; csRender(); }
+function closeConsult() {
+  if (CS?.dirty && !confirm("저장하지 않은 상담이 있습니다. 그냥 닫을까요?")) return;
+  CS = null; byId("cs").hidden = true; byId("csFind").hidden = true; byId("csPanel").innerHTML = ""; byId("csStart").innerHTML = "";
+  const cv = byId("csCanvas"); cv.width = cv.height = 1;
+}
+function csRender() {
+  const c = CS.cid && getC(CS.cid), photo = CS.mode === "photo";
+  byId("csTitle").textContent = c ? `${c.name}님 상담` : "디자인 상담";
+  document.querySelectorAll('[data-act="csMode"]').forEach(b => b.classList.toggle("on", b.dataset.m === CS.mode));
+  byId("csMain").classList.toggle("cmp", !photo); byId("csStage").hidden = !photo;
+  csPanel(); if (photo) csStageUI();
+}
+const csParts = () => `<div class="cs-opts">${Object.entries(CPARTS).map(([k, v]) => `<button type="button" class="chip ${CS.part === k ? "on" : ""}" data-act="csPart" data-k="${k}">${v[0]}</button>`).join("")}</div>`;
+const csOnOff = () => `<label class="check"><input type="checkbox" id="csOn" ${CS.d.on[CS.part] ? "checked" : ""}> ${CPARTS[CS.part][0]} 적용하기</label>`;
+const csIsColor = (k) => ["bcol","lcol"].includes(k);
+function csPanel() {
+  const el = byId("csPanel"), d = CS.d, secs = csSecs(CS.part);
+  if (!secs.includes(CS.sec)) CS.sec = secs[0];
+  const sum = `<div class="cs-sum"><b>고른 디자인</b><br>${csSummary(d).map(esc).join("<br>") || "아직 없습니다"}</div>`;
+  if (CS.mode === "compare") {
+    el.innerHTML = `<div class="between">${csParts()}${csOnOff()}</div>${secs.length > 1 ? `<div class="cs-opts">${secs.map(k => `<button type="button" class="chip ${CS.sec === k ? "on" : ""}" data-act="csSec" data-k="${k}">${CO[k].name}</button>`).join("")}</div>` : ""}
+    <div class="cs-cards">${CO[CS.sec].list.map(([v, n, t], i) => `<button type="button" class="cs-card ${d.on[CS.part] && d[CS.sec] === v ? "on" : ""}" data-act="csPick" data-k="${CS.sec}" data-i="${i}" aria-pressed="${d.on[CS.part] && d[CS.sec] === v}"><canvas width="720" height="480"></canvas><span><b>${n}</b><small>${t}</small></span></button>`).join("")}</div>${sum}<button type="button" class="btn pri" data-act="csMode" data-m="photo">이 디자인을 손님 사진에 대보기</button>`;
+    el.querySelectorAll(".cs-card canvas").forEach((cv, i) => {
+      const g = cv.getContext("2d"), v = CO[CS.sec].list[i][0], one = { ...d, [CS.sec]: v, on: { lash: CS.part === "lash" || (CS.part === "liner" && d.on.lash), brow: CS.part === "brow", liner: CS.part === "liner" } };
+      if (CS.sec === "curl") drawSide(g, 720, 480, one); else drawDesign(g, drawModel(g, 720, 480, CS.part === "brow"), one);
+    });
+    return;
+  }
+  if (!CS.img || CS.taps) { el.innerHTML = `${sum}<div class="muted">${CS.img ? "사진에서 눈 위치를 먼저 눌러 주세요." : "사진을 먼저 골라 주세요."}</div>`; return; }
+  const top = el.scrollTop, range = (k, n, a, b) => `<label class="field">${n}<input type="range" data-csr="${k}" min="${a}" max="${b}" step="0.01" value="${d[k]}"></label>`;
+  el.innerHTML = `${csParts()}${csOnOff()}${secs.map(k => `<div><p class="cs-sub">${CO[k].name}</p><div class="cs-opts">${CO[k].list.map(([v, n], i) => `<button type="button" class="chip ${d[k] === v ? "on" : ""}" data-act="csPick" data-k="${k}" data-i="${i}" aria-pressed="${d[k] === v}">${csIsColor(k) ? `<i class="cs-dot" style="background:${v}"></i>` : ""}${n}</button>`).join("")}</div></div>`).join("")}
+  ${CS.part === "brow" ? `<div>${range("dark", "진하기", .3, 1)}${range("thick", "두께", .6, 1.6)}${range("high", "눈썹산 높이", .3, 1.8)}</div>` : `<button type="button" class="btn sm" data-act="csClosed">눈 뜬 사진 / 감은 사진 바꾸기</button>`}
+  ${sum}<button type="button" class="btn line" data-act="csKeep">비교용으로 담아두기</button>${CS.picks.length ? `<div class="cs-picks">${CS.picks.map((p, i) => `<button type="button" data-act="csLoad" data-i="${i}"><img src="${p.src}" alt=""><span>${i + 1}번 다시 보기</span></button>`).join("")}</div>` : ""}`;
+  el.scrollTop = top;
+}
+const CS_STEPS = ["화면 왼쪽 눈의 <u>앞머리</u>(코 쪽)를 눌러 주세요", "같은 눈의 <u>눈꼬리</u>를 눌러 주세요", "화면 오른쪽 눈의 <u>앞머리</u>(코 쪽)를 눌러 주세요", "같은 눈의 <u>눈꼬리</u>를 눌러 주세요"];
+function csStageUI() {
+  const st = byId("csStart"), gd = byId("csGuide"), c = CS.cid && getC(CS.cid);
+  st.hidden = !!CS.img; byId("csTools").hidden = !CS.img || !!CS.taps; gd.hidden = !CS.taps;
+  if (!CS.img) {
+    const old = c ? legacyOrMedia(c, "photo").slice(0, 12) : [];
+    st.innerHTML = `<h2>손님 사진을 골라 주세요</h2><div class="muted">정면에서 눈과 눈썹이 잘 보이게 찍으면 잘 맞습니다.<br>한쪽 눈만 가까이 찍은 사진도 됩니다.</div><label class="btn pri" for="csPhotoInput">사진 찍기 · 앨범에서 고르기</label>${old.length ? `<div class="muted">저장된 사진에서 고르기</div><div class="cs-old">${old.map(p => `<button type="button" data-act="csOld" data-ref="${esc(p.ref)}"><img src="${esc(p.src)}" alt="저장된 사진"></button>`).join("")}</div>` : ""}`;
+  }
+  if (CS.taps) gd.innerHTML = `${CS.taps.length + 1}. ${CS_STEPS[CS.taps.length]}<br>${CS.taps.length ? `<button type="button" class="btn sm" data-act="csTapUndo">하나 취소</button>` : ""}${CS.taps.length === 2 ? `<button type="button" class="btn sm gold" data-act="csOneEye">한쪽 눈만 하기</button>` : ""}`;
+  byId("csDotsBtn").textContent = CS.dots ? "점 숨기기" : "점 보이기";
+  csFitCanvas(); csDraw();
+}
+async function csLoadImg(src) {
+  const job = CS;
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+    if (CS !== job) return;
+    Object.assign(CS, { img, taps: [], eyes: [], brows: [], picks: [], dirty: true }); csFitView(); csRender(); csFitView(); csDraw();
+  } catch (_) { alert("사진을 읽지 못했습니다. 다른 사진을 골라 주세요."); }
+}
+async function csFile(files) { if (!files?.length || !CS) return; try { await csLoadImg(await compressImage(files[0], 1600)); } catch (_) { alert("사진을 읽지 못했습니다. 다른 사진을 골라 주세요."); } }
+function csFinishTaps() {
+  const t = CS.taps, mk = (a, b) => {
+    const f = csFrame(a, b, P((a.x + b.x) / 2, -1e6)), L = f.len;
+    return [{ in: a, out: b, lid: mv(mid(a, b), f.u, -L * .03, f.n, L * .2) }, { h: mv(a, f.u, -L * .12, f.n, L * .62), t: mv(b, f.u, L * .2, f.n, L * .62) }];
+  };
+  const sets = [mk(t[0], t[1])]; if (t.length === 4) sets.push(mk(t[2], t[3]));
+  CS.eyes = sets.map(s => s[0]); CS.brows = sets.map(s => s[1]); CS.taps = null; CS.dots = true;
+  csRender(); csFocusEyes(); csDraw();
+}
+/* 확대·이동 */
+const csBox = () => { const r = byId("csCanvas").getBoundingClientRect(); return { w: r.width || 1, h: r.height || 1, l: r.left, t: r.top }; };
+function csFitCanvas() { const cv = byId("csCanvas"), b = csBox(), k = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(b.w * k); cv.height = Math.round(b.h * k); }
+function csFitRect(x0, y0, x1, y1, pad) { const b = csBox(), s = Math.min(b.w / (x1 - x0), b.h / (y1 - y0)) * pad; CS.view = { s, x: b.w / 2 - (x0 + x1) / 2 * s, y: b.h / 2 - (y0 + y1) / 2 * s }; }
+const csFitView = () => CS.img && csFitRect(0, 0, CS.img.width, CS.img.height, 1);
+function csFocusEyes() {
+  const p = [...CS.eyes.flatMap(e => [e.in, e.out, e.lid]), ...CS.brows.flatMap(b => [b.h, b.t])], xs = p.map(q => q.x), ys = p.map(q => q.y), L = Math.hypot(CS.eyes[0].in.x - CS.eyes[0].out.x, CS.eyes[0].in.y - CS.eyes[0].out.y);
+  csFitRect(Math.min(...xs) - L * .3, Math.min(...ys) - L * .6, Math.max(...xs) + L * .3, Math.max(...ys) + L * .6, 1);
+}
+function csZoomAt(k, x, y) { const v = CS.view, s = Math.min(20, Math.max(.05, v.s * k)), q = s / v.s; CS.view = { s, x: x - (x - v.x) * q, y: y - (y - v.y) * q }; csDraw(); }
+const csDotsList = () => !CS.eyes.length || !CS.dots ? [] : CS.part === "brow" ? CS.brows.flatMap(b => [[b, "h", "앞"], [b, "t", "꼬리"]]) : CS.eyes.flatMap(e => [[e, "in", "앞"], [e, "lid", "위"], [e, "out", "꼬리"]]);
+let csTick = 0;
+function csDraw() {
+  if (csTick) return;
+  csTick = requestAnimationFrame(() => {
+    csTick = 0; if (!CS?.img || CS.mode !== "photo") return;
+    const cv = byId("csCanvas"), g = cv.getContext("2d"), k = cv.width / csBox().w, v = CS.view;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(k * v.s, 0, 0, k * v.s, k * v.x, k * v.y);
+    g.drawImage(CS.img, 0, 0);
+    if (CS.eyes.length && !CS.before) drawDesign(g, CS, CS.d);
+    g.setTransform(k, 0, 0, k, 0, 0);
+    const dot = (p, label) => { const x = p.x * v.s + v.x, y = p.y * v.s + v.y; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fillStyle = "rgba(255,255,255,.35)"; g.fill(); g.lineWidth = 5; g.strokeStyle = "#fff"; g.stroke(); g.lineWidth = 2.5; g.strokeStyle = "#B07A1E"; g.stroke(); g.beginPath(); g.arc(x, y, 1.8, 0, 7); g.fillStyle = "#B07A1E"; g.fill(); if (label) { g.font = "700 12px sans-serif"; g.textAlign = "center"; g.lineWidth = 3; g.strokeStyle = "#fff"; g.strokeText(label, x, y + 25); g.fillStyle = "#5b3c08"; g.fillText(label, x, y + 25); } };
+    if (CS.taps) CS.taps.forEach((p, i) => dot(p, String(i + 1))); else if (!CS.before) csDotsList().forEach(([o, key, n]) => dot(o[key], n));
+  });
+}
+/* 저장 */
+function csPaint(W, H, bg, lines) {
+  const fs = Math.max(18, Math.round(W * .024)), pad = Math.round(fs * .8), cv = document.createElement("canvas"); cv.width = W; cv.height = H + (lines.length ? lines.length * Math.round(fs * 1.5) + pad * 2 : 0);
+  const g = cv.getContext("2d"); bg(g); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
+  if (lines.length) { g.fillStyle = "#FFFBF8"; g.fillRect(0, H, W, cv.height - H); g.fillStyle = "#33291C"; g.textBaseline = "middle"; g.font = `700 ${fs}px "Noto Sans KR",sans-serif`; lines.forEach((t, i) => g.fillText(t, pad, H + pad + fs * 1.5 * (i + .5), W - pad * 2)); }
+  return cv;
+}
+function csResult(W, lines) {
+  if (CS.img && CS.eyes.length) { const k = Math.min(1, W / Math.max(CS.img.width, CS.img.height)); return csPaint(Math.round(CS.img.width * k), Math.round(CS.img.height * k), g => { g.scale(k, k); g.drawImage(CS.img, 0, 0); drawDesign(g, CS, CS.d); }, lines); }
+  return csPaint(960, 640, g => drawDesign(g, drawModel(g, 960, 640, true), CS.d), lines);
+}
+function csKeep() {
+  const b = csBox(), cv = document.createElement("canvas"); cv.width = 480; cv.height = 320; const g = cv.getContext("2d"), s = CS.view.s * Math.max(480 / b.w, 320 / b.h);
+  g.setTransform(s, 0, 0, s, 240 + (CS.view.x - b.w / 2) * s / CS.view.s, 160 + (CS.view.y - b.h / 2) * s / CS.view.s); g.drawImage(CS.img, 0, 0); drawDesign(g, CS, CS.d);
+  CS.picks = [...CS.picks, { d: { ...CS.d, on: { ...CS.d.on } }, src: cv.toDataURL("image/jpeg", .85) }].slice(-4); csPanel(); csToast("담아뒀습니다. 다른 디자인을 골라 비교해 보세요.");
+}
+let csToastT = 0;
+function csToast(t) { const el = byId("csToast"); el.textContent = t; el.hidden = false; clearTimeout(csToastT); csToastT = setTimeout(() => { el.hidden = true; }, 2600); }
+function csSave() {
+  if (CS.taps) return csToast("눈 위치를 먼저 눌러 주세요.");
+  if (!csSummary(CS.d).length) return csToast("디자인을 먼저 골라 주세요.");
+  if (!CS.cid || !getC(CS.cid)) { byId("csFind").hidden = false; byId("csQ").value = ""; csFind(""); byId("csQ").focus(); return; }
+  const lines = [`${todayStr()} 상담`, ...csSummary(CS.d)]; let data, W = 1300;
+  try { do { data = csResult(W, lines).toDataURL("image/jpeg", .84); W -= 150; } while (data.length > 900000 && W > 500); }
+  catch (_) { return alert("이 사진은 저장할 수 없습니다. 사진을 새로 찍거나 앨범에서 골라 주세요."); }
+  if (addMedia(CS.cid, { type: "photo", data, createdAt: Date.now(), consult: lines.join("\n") })) { CS.dirty = false; csToast(`${getC(CS.cid).name}님 시술 사진에 저장했습니다.`); }
+}
+function csFind(q) {
+  q = q.trim().toLowerCase(); const list = q ? customers.filter(c => matches(c, q)).slice(0, 8) : [];
+  byId("csFindList").innerHTML = list.map(c => `<button type="button" class="li" data-act="csCust" data-id="${esc(c.id)}"><b>${esc(c.name)}</b><span class="muted">${esc(String(c.phone || "").replace(/[^0-9]/g, "").slice(-4))}</span></button>`).join("") || `<div class="empty">${q ? "찾는 손님이 없습니다." : "이름이나 전화 끝자리를 입력해 주세요."}</div>`;
+}
+const CS_ACT = {
+  consult: (d) => openConsult(d.id || null), csClose: closeConsult, csSave, csKeep,
+  csMode: (d) => { CS.mode = d.m; csRender(); if (d.m === "photo" && CS.eyes.length) { csFocusEyes(); csDraw(); } else if (d.m === "photo") { csFitView(); csDraw(); } byId("csPanel").scrollTop = 0; },
+  csPart: (d) => { CS.part = d.k; if (CS.mode === "photo") CS.d.on[d.k] = true; CS.sec = csSecs(d.k)[d.k === "lash" ? 1 : 0]; csPanel(); csDraw(); },
+  csSec: (d) => { CS.sec = d.k; csPanel(); },
+  csPick: (d) => { CS.d[d.k] = CO[d.k].list[Number(d.i)][0]; CS.d.on[CS.part] = true; CS.dirty = true; const t = byId("csPanel").scrollTop; csPanel(); byId("csPanel").scrollTop = t; csDraw(); },
+  csOld: (d) => { const s = legacyOrMedia(getC(CS.cid), "photo").find(x => x.ref === d.ref)?.src; if (s) csLoadImg(s); },
+  csNewPhoto: () => { Object.assign(CS, { img: null, taps: null, eyes: [], brows: [], picks: [] }); csRender(); },
+  csRetap: () => { CS.taps = []; CS.eyes = []; CS.brows = []; csRender(); csFitView(); csDraw(); },
+  csTapUndo: () => { CS.taps.pop(); csStageUI(); }, csOneEye: csFinishTaps,
+  csDots: () => { CS.dots = !CS.dots; csStageUI(); },
+  csZoom: (d) => { const b = csBox(); csZoomAt(Number(d.z), b.w / 2, b.h / 2); },
+  csClosed: () => { CS.eyes.forEach(e => { const m = mid(e.in, e.out); e.lid = P(2 * m.x - e.lid.x, 2 * m.y - e.lid.y); }); csDraw(); },
+  csLoad: (d) => { const p = CS.picks[Number(d.i)]; CS.d = { ...p.d, on: { ...p.d.on } }; csPanel(); csDraw(); },
+  csFindClose: () => { byId("csFind").hidden = true; }, csCust: (d) => { CS.cid = d.id; byId("csFind").hidden = true; csRender(); csSave(); }
+};
+(() => {
+  const cv = byId("csCanvas"), pts = new Map(); let drag = null, pinch = null, moved = 0, multi = false;
+  const loc = (e) => { const b = csBox(); return P(e.clientX - b.l, e.clientY - b.t); }, two = () => { const [a, b] = [...pts.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, ...mid(a, b) }; };
+  cv.addEventListener("pointerdown", (e) => {
+    if (!CS?.img) return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+    const p = loc(e); pts.set(e.pointerId, p);
+    if (pts.size === 1) {
+      moved = 0; multi = false; drag = null; let best = 34;
+      if (!CS.taps) for (const [o, k] of csDotsList()) { const dd = Math.hypot(o[k].x * CS.view.s + CS.view.x - p.x, o[k].y * CS.view.s + CS.view.y - p.y); if (dd < best) { best = dd; drag = [o, k]; } }
+    } else { multi = true; drag = null; if (pts.size === 2) pinch = two(); }
+  });
+  cv.addEventListener("pointermove", (e) => {
+    const q = pts.get(e.pointerId); if (!q || !CS?.img) return;
+    const p = loc(e), dx = p.x - q.x, dy = p.y - q.y; pts.set(e.pointerId, p); moved += Math.hypot(dx, dy);
+    if (pinch && pts.size === 2) { const n = two(); CS.view.x += n.x - pinch.x; CS.view.y += n.y - pinch.y; csZoomAt(n.d / pinch.d, n.x, n.y); pinch = n; }
+    else if (drag) { const [o, k] = drag; o[k] = P(o[k].x + dx / CS.view.s, o[k].y + dy / CS.view.s); CS.dirty = true; csDraw(); }
+    else if (!multi && (!CS.taps || moved > 10)) { CS.view.x += dx; CS.view.y += dy; csDraw(); }
+  });
+  ["pointerup","pointercancel"].forEach(n => cv.addEventListener(n, (e) => {
+    const p = pts.get(e.pointerId); if (!p) return; pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (pts.size) return; drag = null;
+    if (n === "pointerup" && CS?.taps && !multi && moved <= 10) {
+      const q = P((p.x - CS.view.x) / CS.view.s, (p.y - CS.view.y) / CS.view.s), last = CS.taps.length % 2 && CS.taps[CS.taps.length - 1];
+      if (last && Math.hypot(q.x - last.x, q.y - last.y) * CS.view.s < 14) return csToast("눈꼬리를 눌러 주세요.");
+      CS.taps.push(q); if (CS.taps.length === 4) csFinishTaps(); else csStageUI();
+    }
+  }));
+  cv.addEventListener("wheel", (e) => { if (!CS?.img) return; e.preventDefault(); const p = loc(e); csZoomAt(e.deltaY < 0 ? 1.1 : 1 / 1.1, p.x, p.y); }, { passive: false });
+  const bf = byId("csBefore"), show = (on) => { if (CS) { CS.before = on; csDraw(); } };
+  bf.addEventListener("pointerdown", (e) => { e.preventDefault(); show(true); }); ["pointerup","pointercancel","pointerleave"].forEach(n => bf.addEventListener(n, () => show(false))); bf.addEventListener("contextmenu", (e) => e.preventDefault());
+  byId("csPhotoInput").addEventListener("change", (e) => { csFile(e.target.files).finally(() => { e.target.value = ""; }); });
+  document.addEventListener("input", (e) => { if (e.target.id === "csQ") csFind(e.target.value); else if (CS && e.target.dataset?.csr) { CS.d[e.target.dataset.csr] = Number(e.target.value); CS.d.on.brow = true; CS.dirty = true; csDraw(); } });
+  document.addEventListener("change", (e) => { if (CS && e.target.id === "csOn") { CS.d.on[CS.part] = e.target.checked; csPanel(); csDraw(); } });
+  addEventListener("resize", () => { if (CS?.mode !== "photo" || !CS.img) return; csFitCanvas(); if (CS.eyes.length) csFocusEyes(); else csFitView(); csDraw(); });
+})();
+
 /* ───────── 이벤트 ───────── */
 const ACT = {
+  ...CS_ACT,
   past: () => openPast(), pastSave: () => pastSave(),
   goodnotes: () => openGoodnotes(), gnStart: () => gnStart(),
   nav: (d) => go(d.to), settings: openSettings, reload: () => location.reload(), close: closeModal, alerts: openAlerts,
