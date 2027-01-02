@@ -301,6 +301,12 @@ input,select,textarea,.btn{border-color:#E2CB9C}
 .cs-toast{position:absolute;left:0;right:0;top:calc(76px + var(--st));margin:auto;width:max-content;max-width:90%;background:#33291C;color:#fff;border-radius:99px;padding:10px 20px;font-weight:700;z-index:6}
 @media (max-width:899px){.cs-main:not(.cmp){grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 40%}.cs-main:not(.cmp) .cs-panel{border-left:0;border-top:1px solid var(--line)}}
 @media (max-width:767px){.cs-cards.twin{grid-template-columns:minmax(0,1fr)}.cs-bar .btn{min-height:40px;padding:6px 10px;font-size:13px}.cs-bar h2{width:100%}.cs-tools .btn{padding:4px 8px}}
+
+/* 펜으로 쓰거나 누를 때 파랗게 선택되지 않게 */
+.fs,.fs *,.cs,.cs *,canvas.sig,.btn,.chip,.side button,.tabs button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.fs input,.cs input{-webkit-user-select:text;user-select:text}
+.stage img{-webkit-user-drag:none;pointer-events:none}
+.fs,.cs{-webkit-tap-highlight-color:transparent}
 </style>
 </head>
 <body>
@@ -1353,7 +1359,7 @@ function switchTab(cid) {
   fsSeq++; fsDrafts.delete(cid); fsActive = cid; blankCanvas();
   fsT = d.t; fsPages = d.pages; fsHistory = d.hist;
   const img = byId("fsBgImg"), cv = byId("fsCanvas");
-  img.onload = () => { cv.width = img.naturalWidth; cv.height = img.naturalHeight; cv.getContext("2d").drawImage(d.copy, 0, 0, cv.width, cv.height); applyZoom(d.zoom); renderTabs(); };
+  img.onload = () => { cv.width = img.naturalWidth; cv.height = img.naturalHeight; cv.getContext("2d").drawImage(d.copy, 0, 0, cv.width, cv.height); fsSync(); applyZoom(d.zoom); renderTabs(); };
   img.src = d.src; setFsTool("pen"); renderTabs();
 }
 function turnPage(step) {
@@ -1380,6 +1386,7 @@ function openEditor(t) {
   let old = null;
   img.onload = () => { cv.width = img.naturalWidth; cv.height = img.naturalHeight; const g = cv.getContext("2d"); g.clearRect(0, 0, cv.width, cv.height);
     if (old) g.drawImage(old, 0, 0, cv.width, cv.height);
+    fsSync();
     applyZoom(1);
     byId("fsBgImg").parentElement.parentElement.scrollTo(0, 0);
   };
@@ -1418,20 +1425,32 @@ function applyZoom(z, ax, ay) {
 }
 addEventListener("resize", () => { if (fsT) applyZoom(fsZoom); });
 function setFsTool(t) { byId("fsCanvas").style.pointerEvents = t === "move" ? "none" : "auto"; fsTool = t; document.querySelectorAll("[data-tool]").forEach(b => b.classList.toggle("pri", b.dataset.tool === t)); }
-function pushUndo() { const cv = byId("fsCanvas"); if (!cv.width) return; fsHistory.push(cv.toDataURL("image/png")); if (fsHistory.length > 25) fsHistory.shift(); }
+// 되돌리기: 획이 지나간 자리만 잘라 둔다 (전체를 저장하면 획마다 멈칫해서 글씨가 끊김)
+const fsShadow = document.createElement("canvas");
+function fsSync() { const cv = byId("fsCanvas"); fsShadow.width = cv.width; fsShadow.height = cv.height; if (cv.width) fsShadow.getContext("2d").drawImage(cv, 0, 0); }
+function fsKeep(x, y, w, h) {
+  const cv = byId("fsCanvas"); if (!cv.width || fsShadow.width !== cv.width || fsShadow.height !== cv.height) return;
+  const c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(fsShadow, x, y, w, h, 0, 0, w, h);
+  const g = fsShadow.getContext("2d"); g.clearRect(x, y, w, h); g.drawImage(cv, x, y, w, h, x, y, w, h);
+  const first = !isDirty(); fsHistory.push({ x, y, c });
+  let sum = fsHistory.reduce((n, p) => n + p.c.width * p.c.height, 0);
+  while (fsHistory.length > 1 && (fsHistory.length > 80 || sum > 12e6)) { const o = fsHistory.shift(); sum -= o.c.width * o.c.height; if (fsT) fsT.dirty = true; }
+  if (first) renderTabs();
+}
 function undo() {
   if (!fsHistory.length) return;
-  const cv = byId("fsCanvas"), ctx = cv.getContext("2d"), img = new Image(), prev = fsHistory.pop();
-  img.onload = () => { ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; ctx.clearRect(0, 0, cv.width, cv.height); ctx.drawImage(img, 0, 0); };
-  img.src = prev;
+  if (fsDrawing !== false) return;
+  const p = fsHistory.pop();
+  for (const cv of [byId("fsCanvas"), fsShadow]) { const g = cv.getContext("2d"); g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; g.clearRect(p.x, p.y, p.c.width, p.c.height); g.drawImage(p.c, p.x, p.y); }
+  if (!isDirty()) renderTabs();
 }
 function addText() {
   const txt = prompt("차트 위에 넣을 메모/날짜/내용을 입력하세요:"); if (!txt) return;
-  pushUndo();
   const cv = byId("fsCanvas"), ctx = cv.getContext("2d");
   ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; ctx.fillStyle = byId("fsColor").value;
   ctx.font = `700 ${Math.max(22, Math.round(cv.width * 0.024))}px "Malgun Gothic", sans-serif`;
   ctx.fillText(txt, cv.width * 0.12, cv.height * 0.22);
+  fsKeep(0, 0, cv.width, cv.height);
 }
 function saveEditor() {
   const t = fsT, c = t && getC(t.cid); if (!c) return;
@@ -2339,46 +2358,88 @@ document.addEventListener("change", (e) => {
 });
 addEventListener("resize", () => { const d = device(); if (d !== dev) { dev = d; renderShell(); render(); } });
 (() => {
-  const cv = byId("fsCanvas"), ctx = cv.getContext("2d");
-  const pos = (e) => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * (cv.width / r.width), y: (e.clientY - r.top) * (cv.height / r.height) }; };
-  let penSeen = false, strokeStart = null, strokeType = "", pinch = null;
-  // 두 손가락: 확대·축소와 이동 / 한 손가락: 이동 도구이거나 펜을 쓰는 중이면 이동
-  const body = cv.parentElement.parentElement, fingers = new Map();
+  const cv = byId("fsCanvas"), ctx = cv.getContext("2d"), ed = byId("fsEditor"), body = cv.parentElement.parentElement;
+  let penSeen = false, penLast = 0, st = null, pinch = null;
+  const fingers = new Map();
   const two = () => { const [a, b] = [...fingers.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+  // 쓰는 동안 글자·그림이 파랗게 선택되거나 메뉴가 뜨지 않게
+  ["touchstart","touchmove"].forEach(n => body.addEventListener(n, (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false }));
+  ["selectstart","contextmenu","dragstart"].forEach(n => ed.addEventListener(n, (e) => { if (!e.target.closest?.("input,textarea")) e.preventDefault(); }));
+  ["gesturestart","dblclick"].forEach(n => body.addEventListener(n, (e) => e.preventDefault()));
+  const grow = (p) => { st.x0 = Math.min(st.x0, p.x); st.y0 = Math.min(st.y0, p.y); st.x1 = Math.max(st.x1, p.x); st.y1 = Math.max(st.y1, p.y); };
+  const area = () => { const m = st.w / 2 + 3, x = Math.max(0, Math.floor(st.x0 - m)), y = Math.max(0, Math.floor(st.y0 - m)); return [x, y, Math.max(1, Math.min(cv.width, Math.ceil(st.x1 + m)) - x), Math.max(1, Math.min(cv.height, Math.ceil(st.y1 + m)) - y)]; };
+  const reset = () => { ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; };
+  const restore = (r) => { reset(); ctx.clearRect(...r); ctx.drawImage(fsShadow, ...r, ...r); };
+  function brush() {
+    reset(); ctx.lineCap = ctx.lineJoin = "round"; ctx.lineWidth = st.w;
+    if (st.tool === "erase") ctx.globalCompositeOperation = "destination-out";
+    else if (st.tool === "hi") { ctx.globalAlpha = 0.28; ctx.strokeStyle = "#fde047"; }
+    else ctx.strokeStyle = st.color;
+  }
+  function begin(e) {
+    if (!cv.width) return;
+    getSelection()?.removeAllRanges();
+    const r = cv.getBoundingClientRect(), t = fsTool, p = { x: (e.clientX - r.left) * cv.width / r.width, y: (e.clientY - r.top) * cv.height / r.height };
+    st = { id: e.pointerId, type: e.pointerType, tool: t, color: byId("fsColor").value, r, pts: [p], last: p, mid: p, x0: p.x, y0: p.y, x1: p.x, y1: p.y, w: t === "erase" ? Math.max(24, cv.width * 0.03) : t === "hi" ? Math.max(22, cv.width * 0.028) : Math.max(1, cv.width * fsSize) };
+    fsDrawing = e.pointerId; try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+    // 점만 콕 찍어도 남도록 바로 그린다
+    brush(); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + 0.01, p.y); ctx.stroke(); reset();
+  }
+  function extend(e) {
+    const all = e.getCoalescedEvents?.() || [], list = all.length ? all : [e], r = st.r;
+    brush(); ctx.beginPath(); ctx.moveTo(st.mid.x, st.mid.y);
+    for (const q of list) {
+      const p = { x: (q.clientX - r.left) * cv.width / r.width, y: (q.clientY - r.top) * cv.height / r.height };
+      if (Math.hypot(p.x - st.last.x, p.y - st.last.y) < 0.4) continue;
+      const m = { x: (st.last.x + p.x) / 2, y: (st.last.y + p.y) / 2 };
+      ctx.quadraticCurveTo(st.last.x, st.last.y, m.x, m.y); st.last = p; st.mid = m; st.pts.push(p); grow(p);
+    }
+    if (st.tool === "hi") { // 형광펜은 겹쳐서 진해지지 않게 한 획으로 다시 그린다
+      restore(area()); brush(); ctx.beginPath(); ctx.moveTo(st.pts[0].x, st.pts[0].y); st.pts.forEach(p => ctx.lineTo(p.x, p.y));
+    }
+    ctx.stroke(); reset();
+  }
+  function finish() {
+    if (!st) return;
+    if (st.tool !== "hi") { brush(); ctx.beginPath(); ctx.moveTo(st.mid.x, st.mid.y); ctx.lineTo(st.last.x, st.last.y); ctx.stroke(); reset(); }
+    fsKeep(...area()); st = null; fsDrawing = false;
+  }
+  function cancel() { if (st) restore(area()); st = null; fsDrawing = false; }
+  // 두 손가락: 확대·축소와 이동 / 한 손가락: 이동 도구이거나 펜을 쓰는 중이면 이동 (펜 쓰는 동안 닿은 손바닥은 무시)
+  const palm = () => st?.type === "pen" || performance.now() - penLast < 900;
   body.addEventListener("pointerdown", (e) => {
-    if (e.pointerType !== "touch" || (fsDrawing !== false && strokeType === "pen")) return;
-    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (e.pointerType !== "touch" || palm()) return;
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, go: 0 });
     if (fingers.size !== 2) return;
-    // 첫 손가락이 그리던 선은 취소
-    if (fsDrawing !== false) { ctx.putImageData(strokeStart, 0, 0); fsHistory.pop(); fsDrawing = false; ctx.globalAlpha = 1; }
-    pinch = { ...two(), z: fsZoom };
-  });
+    cancel(); pinch = { ...two(), z: fsZoom };
+  }, true);
   body.addEventListener("pointermove", (e) => {
-    const f = fingers.get(e.pointerId); if (!f) return;
+    const f = fingers.get(e.pointerId); if (!f || palm()) return;
     const dx = e.clientX - f.x, dy = e.clientY - f.y;
-    f.x = e.clientX; f.y = e.clientY;
+    f.x = e.clientX; f.y = e.clientY; f.go += Math.hypot(dx, dy);
     if (fingers.size >= 2 && pinch) {
       const now = two();
       applyZoom(pinch.z * now.d / pinch.d, now.x, now.y);
       body.scrollLeft -= now.x - pinch.x; body.scrollTop -= now.y - pinch.y;
       pinch.x = now.x; pinch.y = now.y;
-    } else if (fingers.size === 1 && fsDrawing === false && !pinch && (fsTool === "move" || penSeen)) {
-      body.scrollLeft -= dx; body.scrollTop -= dy;
-    }
+    } else if (fingers.size === 1 && !st && !pinch && f.go > 14 && (fsTool === "move" || penSeen)) { body.scrollLeft -= dx; body.scrollTop -= dy; }
   });
   ["pointerup","pointercancel"].forEach(n => addEventListener(n, (e) => { fingers.delete(e.pointerId); if (!fingers.size) pinch = null; }));
   // PC: Ctrl + 마우스 휠(터치패드 벌리기)
   body.addEventListener("wheel", (e) => { if (!e.ctrlKey) return; e.preventDefault(); applyZoom(fsZoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1), e.clientX, e.clientY); }, { passive: false });
-  cv.addEventListener("pointerdown", (e) => { if (e.pointerType === "pen") penSeen = true; else if (penSeen && e.pointerType === "touch") return; if (fsDrawing !== false || (e.pointerType === "touch" && (fingers.size || penSeen))) return; pushUndo(); strokeStart = ctx.getImageData(0, 0, cv.width, cv.height); strokeType = e.pointerType; fsDrawing = e.pointerId; const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); e.preventDefault(); });
-  cv.addEventListener("pointermove", (e) => {
-    if (fsDrawing !== e.pointerId) return;
-    const p = pos(e); ctx.lineCap = "round"; ctx.lineJoin = "round";
-    if (fsTool === "erase") { ctx.globalCompositeOperation = "destination-out"; ctx.globalAlpha = 1; ctx.lineWidth = Math.max(24, cv.width * 0.03); }
-    else if (fsTool === "hi") { ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 0.28; ctx.strokeStyle = "#fde047"; ctx.lineWidth = Math.max(22, cv.width * 0.028); }
-    else { ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; ctx.strokeStyle = byId("fsColor").value; ctx.lineWidth = Math.max(1, cv.width * fsSize); }
-    ctx.lineTo(p.x, p.y); ctx.stroke(); e.preventDefault();
+  cv.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    if (e.pointerType === "pen") { // 펜이 항상 먼저: 손바닥이 먼저 닿아 있어도 펜으로 써진다
+      penSeen = true; penLast = performance.now(); fingers.clear(); pinch = null;
+      if (st?.type === "touch") cancel(); else finish();
+    } else if (st || (e.pointerType === "mouse" && e.button) || (e.pointerType === "touch" && (penSeen || fingers.size > 1))) return;
+    begin(e);
   });
-  ["pointerup","pointercancel"].forEach(n => addEventListener(n, (e) => { if (fsDrawing === e.pointerId) { fsDrawing = false; ctx.globalAlpha = 1; } }));
+  cv.addEventListener("pointermove", (e) => {
+    if (e.pointerType === "pen") penLast = performance.now();
+    if (st && st.id === e.pointerId) { e.preventDefault(); extend(e); }
+  });
+  ["pointerup","pointercancel"].forEach(n => addEventListener(n, (e) => { if (st && st.id === e.pointerId) { if (e.pointerType === "pen") penLast = performance.now(); finish(); } }));
 })();
 
 /* ───────── 시작 · 실시간 동기화 ───────── */
