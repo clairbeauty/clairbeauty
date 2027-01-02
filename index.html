@@ -933,6 +933,17 @@ function markPicked() {
     if (m && parts.includes(fullName(m))) { picked.push(m); el.setAttribute("aria-pressed", "true"); el.classList.add("pri"); }
   });
 }
+// 직접 적은 시술을 시술명·금액에 더한다
+function addService() {
+  const n = byId("v_addName"), p = byId("v_addPrice"); if (!n) return;
+  const name = n.value.trim(), price = Math.max(0, Number(p.value) || 0);
+  if (!name) return alert("추가할 시술 이름을 적어 주세요.");
+  const svc = byId("v_service"), amt = byId("v_amount");
+  svc.value = [svc.value.trim(), name].filter(Boolean).join(" + ");
+  if (price) amt.value = (Number(amt.value) || 0) + price;
+  n.value = p.value = "";
+  syncSplit();
+}
 function openCat(d) { document.querySelectorAll("[data-panel]").forEach(p => { p.hidden = p.dataset.panel !== d.i || !p.hidden; }); }
 function pickMenu(d, el) {
   const m = menu[d.k].find(x => x.id === d.id); if (!m) return;
@@ -967,6 +978,7 @@ function openVisitForm({ kind, cid = null, index = null, date, time, from = null
     `<div class="grid2">${field("날짜", input("v_date", v.date, "date"))}${field("시간", select("v_time", times, v.time || "10:00"))}${field("구분", select("v_cat", CATS, v.cat || "시술"))}${field("결제수단", select("v_pay", [...PAYS, ...DEDUCT], v.pay))}</div>
     <div id="v_passWrap"></div>
     <div class="grid2">${field("시술명", input("v_service", v.service === v.kind ? "" : v.service, "text", 'placeholder="예: 속눈썹펌"'))}${field("금액(원)", input("v_amount", v.amount, "number", 'min="0" inputmode="numeric"'))}</div>
+    <div class="grid2">${field("추가할 시술", input("v_addName", "", "text", 'placeholder="예: 속눈썹펌"'))}${field("추가 금액(원)", input("v_addPrice", "", "number", 'min="0" inputmode="numeric"'))}</div><button type="button" class="btn line" data-act="addService" style="width:100%;margin-bottom:12px">+ 시술 추가</button>
     <div id="v_splitWrap"><div class="grid2">${field("함께 결제 (선택)", select("v_pay2", [["", "안 함"], ...PAYS.map(p => [p, p])], v.pay2 || ""))}${field("그 수단으로 낸 금액(원)", input("v_amount2", v.amount2 || "", "number", 'min="0" inputmode="numeric"'))}</div><p class="muted" id="v_splitText" style="margin:0 0 10px"></p></div>
     <h3 style="margin:6px 0 8px">사용 재료 · 상담 기록</h3><div class="grid2">${field("롯드 (속눈썹펌)", input("v_rod", v.rod))}${field("연장래쉬 (컬·두께·길이)", input("v_lash", v.lash))}${field("색소 (반영구)", input("v_pigment", v.pigment))}${field("니들 / 팁", input("v_needle", v.needle))}</div>` +
     field("시술 내용 / 펌제·글루·특이사항", `<textarea id="v_note" rows="3">${esc(v.note)}</textarea>`) +
@@ -1020,6 +1032,8 @@ function saveVisit() {
   let idx = -1;
   if (visitForm.orig) { idx = findVisit(c, visitForm.orig); if (idx < 0) return alert("다른 기기에서 이 기록이 변경되었습니다. 창을 닫고 다시 열어주세요."); }
   const old = idx >= 0 ? visits[idx] : null;
+  if (byId("v_addName")?.value.trim()) addService();
+  else if (Number(byId("v_addPrice")?.value)) return alert("추가할 시술 이름을 적어 주세요.");
   const g = (k) => byId("v_" + k).value.trim();
   const entry = { ...(old || {}), id: old?.id || newId(), kind: visitForm.kind, date: g("date"), time: g("time"), cat: g("cat"), pay: g("pay"), service: g("service") || visitForm.kind, amount: Number(g("amount") || 0), rod: g("rod"), lash: g("lash"), pigment: g("pigment"), needle: g("needle"), note: g("note") };
   if (!entry.date) return alert("날짜를 입력해 주세요.");
@@ -1741,7 +1755,7 @@ const ACT = {
   bookMode: (d) => { S.bookMode = d.mode; render(); }, bookingList: openBookingList,
   salesTab: (d) => { S.salesTab = d.tab; render(); }, period: (d) => { S.period = d.p; render(); },
   addPass: openPassForm, savePass,
-  pickMenu, openCat, menuSave, menuDel, menuCat: (d) => { menuCat = allCats()[Number(d.i)]; menuEdit = null; menuSub = ""; openMenuSettings(); },
+  pickMenu, openCat, addService, menuSave, menuDel, menuCat: (d) => { menuCat = allCats()[Number(d.i)]; menuEdit = null; menuSub = ""; openMenuSettings(); },
   menuSettings: () => { menuEdit = null; openMenuSettings(); }, menuTab: (d) => { menuTab = d.k; menuEdit = null; openMenuSettings(); }, menuEdit: (d) => { menuEdit = d.id; openMenuSettings(); byId("modalBox").scrollTop = 0; },
   pickTicket: (d) => { const m = menu.tickets.find(x => x.id === d.id); if (m) { byId("p_name").value = m.name; byId("p_total").value = m.total; byId("p_price").value = m.price; } }, pass: (d) => adjustPass(Number(d.i), Number(d.d)),
   preview: (d) => { byId("previewImg").src = refSrc(d.ref, "photo"); byId("preview").hidden = false; },
