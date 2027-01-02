@@ -245,6 +245,10 @@ input,select,textarea,.btn{border-color:#E2CB9C}
 .price-input{width:96px!important;text-align:right}
 [data-panel] .row.chips{margin-bottom:6px}
 #r_money[hidden]{display:none}
+
+.fs-tabs{display:flex;gap:6px;overflow-x:auto;padding:6px 12px;background:var(--paper);flex:none;align-items:center}
+.fs-tabs button{flex:none;white-space:nowrap}
+.fs-pages{display:flex;align-items:center;gap:6px;flex:none;margin-left:auto;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -264,11 +268,13 @@ input,select,textarea,.btn{border-color:#E2CB9C}
       <button type="button" class="btn sm" data-act="tool" data-tool="erase">지우개</button>
       <button type="button" class="btn sm" data-act="fsText">텍스트</button>
       <button type="button" class="btn sm" data-act="fsUndo">되돌리기</button>
-      <button type="button" class="btn sm" data-act="penSize" data-w="0.0018">가늘게</button><button type="button" class="btn sm pri" data-act="penSize" data-w="0.0028">보통</button><button type="button" class="btn sm" data-act="penSize" data-w="0.0048">굵게</button><button type="button" class="dot" data-act="penColor" data-c="#111111" style="background:#111111" aria-label="검정"></button><button type="button" class="dot" data-act="penColor" data-c="#d32f2f" style="background:#d32f2f" aria-label="빨강"></button><button type="button" class="dot" data-act="penColor" data-c="#1565c0" style="background:#1565c0" aria-label="파랑"></button><input id="fsColor" type="color" value="#111111" aria-label="펜 색" style="width:44px;min-height:34px;padding:2px">
+      <button type="button" class="btn sm" data-act="penSize" data-w="0.0009">가늘게</button><button type="button" class="btn sm pri" data-act="penSize" data-w="0.0016">보통</button><button type="button" class="btn sm" data-act="penSize" data-w="0.003">굵게</button><button type="button" class="dot" data-act="penColor" data-c="#111111" style="background:#111111" aria-label="검정"></button><button type="button" class="dot" data-act="penColor" data-c="#d32f2f" style="background:#d32f2f" aria-label="빨강"></button><button type="button" class="dot" data-act="penColor" data-c="#1565c0" style="background:#1565c0" aria-label="파랑"></button><input id="fsColor" type="color" value="#111111" aria-label="펜 색" style="width:44px;min-height:34px;padding:2px">
       <label class="btn sm">양식교체<input id="fsBgInput" type="file" accept="image/*"></label>
+      <button type="button" class="btn sm" data-act="fsUnlock">지난 글씨 지우기</button>
       <button type="button" class="btn sm gold" data-act="fsSave">저장</button>
     </div>
   </div>
+  <div class="fs-tabs" id="fsTabs"></div>
   <div class="fs-body"><div class="stage"><img id="fsBgImg" alt="차트 양식"><canvas id="fsCanvas"></canvas></div></div>
 </div>
 
@@ -529,7 +535,7 @@ const ICON = {
 const bigBtn = (act, icon, label, extra = "") => `<button type="button" data-act="${act}" ${extra}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[icon]}"/></svg>${label}</button>`;
 function todayCard() {
   const list = bookingsOn(todayStr()).filter(x => isActive(x.v));
-  return `<section class="card"><div class="between"><h2>오늘 방문예정 ${list.length}명</h2><button type="button" class="btn sm" data-act="openDay" data-date="${todayStr()}">더보기</button></div>
+  return `<section class="card"><div class="between"><h2>오늘 방문예정 ${list.length}명</h2><button type="button" class="btn sm" data-act="openDay" data-date="${todayStr()}">더보기</button>${list.length ? `<button type="button" class="btn sm gold" data-act="todayCharts">차트 띄우기</button>` : ""}</div>
   ${list.map(x => `<button type="button" class="li" data-act="appt" data-id="${x.c.id}" data-i="${x.i}"><span><b>${esc(x.v.time)} · ${esc(x.c.name)}</b><small>${esc(x.v.service)}</small></span><span class="tag green">${esc(statusName(x.v.status))}</span></button>`).join("") || `<div class="empty">오늘 예정된 예약이 없습니다.</div>`}</section>`;
 }
 function todoCard() {
@@ -601,7 +607,7 @@ function dateColumns() {
 function dayTitle() { const d = new Date(S.date + "T00:00:00"); return `${d.getMonth() + 1}월 ${d.getDate()}일 (${DOW[d.getDay()]})`; }
 function dayList() {
   const list = bookingsOn(S.date);
-  return `<section class="card"><div class="between"><h2>${dayTitle()} · ${list.filter(x => isActive(x.v)).length}건</h2><button type="button" class="btn sm pri" data-act="newBooking" data-date="${S.date}">+ 예약</button></div>${list.map(x => `<button type="button" class="li" data-act="appt" data-id="${x.c.id}" data-i="${x.i}"><span><b>${esc(x.v.time)} · ${esc(x.c.name)}</b><small>${esc(x.v.service)}${x.c.memo ? " · " + esc(x.c.memo.slice(0, 40)) : ""}</small></span><span class="tag ${isActive(x.v) ? "green" : "bad"}">${esc(statusName(x.v.status))}</span></button>`).join("") || `<div class="empty">예약이 없습니다.</div>`}</section>`;
+  return `<section class="card"><div class="between"><h2>${dayTitle()} · ${list.filter(x => isActive(x.v)).length}건</h2>${S.date === todayStr() && list.some(x => isActive(x.v)) ? `<button type="button" class="btn sm gold" data-act="todayCharts">차트 띄우기</button>` : ""}<button type="button" class="btn sm pri" data-act="newBooking" data-date="${S.date}">+ 예약</button></div>${list.map(x => `<button type="button" class="li" data-act="appt" data-id="${x.c.id}" data-i="${x.i}"><span><b>${esc(x.v.time)} · ${esc(x.c.name)}</b><small>${esc(x.v.service)}${x.c.memo ? " · " + esc(x.c.memo.slice(0, 40)) : ""}</small></span><span class="tag ${isActive(x.v) ? "green" : "bad"}">${esc(statusName(x.v.status))}</span></button>`).join("") || `<div class="empty">예약이 없습니다.</div>`}</section>`;
 }
 function bookingHTML() {
   const [y, m] = S.month.split("-").map(Number);
@@ -1029,7 +1035,7 @@ let apptRef = null;
 function openAppt(cid, i) {
   const c = getC(cid), v = c?.visits?.[i]; if (!v) return;
   apptRef = { cid, orig: JSON.stringify(v) };
-  openModal(mhead("예약 상세") + `<h3>${esc(c.name)} <span class="muted">${esc(c.phone)}</span></h3><p><b>${esc(v.date)} ${esc(v.time || "")}</b> · ${esc(v.service)} <span class="tag">${esc(statusName(v.status))}</span></p>${v.auto ? `<p><b>${num(v.amount)}원 · ${esc(v.pay)}</b> <span class="muted">${v.pay === "횟수권차감" ? (!isActive(v) ? "차감 취소" : v.deferred ? "차감 대기" : "차감 완료") : !isActive(v) ? "매출 제외" : v.date <= todayStr() ? "매출 반영됨" : "예약일에 매출 반영"}</span></p>` : ""}${c.memo ? `<div class="alert">${esc(c.memo)}</div>` : ""}${specTags(v)}
+  openModal(mhead("예약 상세") + `<h3>${esc(c.name)} <span class="muted">${esc(c.phone)}</span></h3><button type="button" class="btn pri" data-act="apptChart" data-id="${c.id}">차트 쓰기</button><p><b>${esc(v.date)} ${esc(v.time || "")}</b> · ${esc(v.service)} <span class="tag">${esc(statusName(v.status))}</span></p>${v.auto ? `<p><b>${num(v.amount)}원 · ${esc(v.pay)}</b> <span class="muted">${v.pay === "횟수권차감" ? (!isActive(v) ? "차감 취소" : v.deferred ? "차감 대기" : "차감 완료") : !isActive(v) ? "매출 제외" : v.date <= todayStr() ? "매출 반영됨" : "예약일에 매출 반영"}</span></p>` : ""}${c.memo ? `<div class="alert">${esc(c.memo)}</div>` : ""}${specTags(v)}
     <div class="grid2" style="margin-top:14px"><button type="button" class="btn line" data-act="cust" data-id="${cid}">고객 보기</button>${v.auto || v.status ? "" : `<button type="button" class="btn gold" data-act="editVisit" data-id="${cid}" data-i="${i}">금액 입력 (매출 반영)</button>`}<button type="button" class="btn" data-act="editVisit" data-id="${cid}" data-i="${i}">예약 수정</button><button type="button" class="btn" data-act="status" data-s="${v.status ? "" : "완료"}">${v.status ? "예약 상태로 되돌리기" : v.deferred ? "완료 처리 (1회 차감)" : "완료 처리"}</button><button type="button" class="btn" data-act="status" data-s="진행">시술중</button><button type="button" class="btn" data-act="status" data-s="노쇼">예약불이행</button><button type="button" class="btn" data-act="status" data-s="취소">예약 취소</button></div><button type="button" class="btn bad" style="margin-top:8px;width:100%" data-act="delAppt">기록 삭제</button>`);
 }
 function setStatus(status) {
@@ -1106,7 +1112,7 @@ function deleteImage(ref, type) {
 }
 
 /* ───────── 차트 에디터 ───────── */
-let fsT = null, fsTool = "pen", fsDrawing = false, fsHistory = [], fsSize = 0.0028;
+let fsT = null, fsTool = "pen", fsDrawing = false, fsHistory = [], fsSize = 0.0016;
 // 기본 양식: NO · 날짜 · 관리내역 · 특이사항 · 확인
 function chartTemplate(c) {
   const cv = document.createElement("canvas"); cv.width = 1200; cv.height = 1650;
@@ -1144,19 +1150,124 @@ function openEditorByRef(ref) {
   const ch = ref[0] === "m" ? mediaCache.find(m => m.id === ref.slice(2)) : c.customCharts?.[Number(ref.slice(2))];
   if (ch) openEditor({ cid: c.id, ref, ink: ch.ink, bg: ch.bg, merged: ch.merged || ch.bg, orig: ref[0] === "l" ? JSON.stringify(ch) : null });
 }
+// 저장된 글씨를 일부러 지우고 싶을 때: 확인 후 필기 층을 다시 편집할 수 있게 연다
+function unlockInk() {
+  const t = fsT, img = byId("fsBgImg"), cv = byId("fsCanvas");
+  if (!t || !img.getAttribute("src") || !img.naturalWidth) return;
+  if (!t.ink) return alert("따로 지울 수 있는 저장된 글씨가 없습니다.");
+  if (!confirm("지난 글씨도 지울 수 있게 할까요?\n저장을 누르기 전까지는 원래대로 남아 있습니다.")) return;
+  const layer = document.createElement("canvas"); layer.width = cv.width; layer.height = cv.height;
+  const g = layer.getContext("2d"); if (t.inkImg) g.drawImage(t.inkImg, 0, 0, layer.width, layer.height); g.drawImage(cv, 0, 0);
+  openEditor({ ...t, ink: layer.toDataURL("image/png"), unlock: true, dirty: t.dirty || fsHistory.length > 0 });
+  setFsTool("erase");
+}
+// 차트 탭: 오늘 예약 손님 + 오늘 열어 본 손님. 탭을 옮겨도 저장 전 글씨는 그대로 둔다
+const fsOpened = new Set(), fsDrafts = new Map();
+let fsDay = "", fsTabIds = [], fsActive = null, fsPages = [], fsSeq = 0;
+const isDirty = () => !!(fsT && byId("fsBgImg").getAttribute("src") && (fsT.dirty || fsHistory.length));
+function todayTimes() {
+  const m = new Map();
+  bookingsOn(todayStr()).filter(x => isActive(x.v)).sort((a, b) => (a.v.time || "").localeCompare(b.v.time || "")).forEach(x => { if (!m.has(x.c.id)) m.set(x.c.id, x.v.time || ""); });
+  return m;
+}
+function buildTabs(cid) {
+  if (fsDay !== todayStr()) { fsOpened.clear(); fsDay = todayStr(); }
+  fsOpened.add(cid); fsDrafts.clear(); fsActive = cid;
+  fsTabIds = [...new Set([...todayTimes().keys(), ...fsOpened])].filter(id => getC(id));
+}
+function renderTabs() {
+  const times = todayTimes(), i = fsPages.indexOf(fsT?.ref);
+  byId("fsTabs").innerHTML = fsTabIds.map(id => `<button type="button" class="btn sm ${id === fsActive ? "pri" : ""}" data-act="fsTab" data-id="${id}">${times.has(id) ? esc(times.get(id)) + " " : ""}${esc(getC(id)?.name || "")}${(id === fsActive ? isDirty() : fsDrafts.get(id)?.dirty) ? " ●" : ""}</button>`).join("") +
+    (fsPages.length > 1 && i >= 0 ? `<span class="fs-pages"><button type="button" class="btn sm" data-act="fsPage" data-d="-1" aria-label="이전 장">‹</button>${i + 1}/${fsPages.length}장<button type="button" class="btn sm" data-act="fsPage" data-d="1" aria-label="다음 장">›</button></span>` : "");
+}
+// 손님의 차트 목록(최신 순)
+async function chartsOf(cid) {
+  const snap = await getDocs(collection(db, "customers", cid, "media"));
+  const media = snap.docs.map(d => ({ ...d.data(), id: d.id })).filter(m => m.type === "chart").sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  const old = getC(cid)?.customCharts || [];
+  return [...media.map(m => ({ ref: "m:" + m.id, ch: m })), ...old.map((ch, k) => ({ ref: "l:" + k, ch })).reverse()];
+}
+function targetOf(cid, ref, ch) { return { cid, ref, ink: ch.ink, bg: ch.bg, merged: ch.merged || ch.bg, orig: ref[0] === "l" ? JSON.stringify(ch) : null }; }
+function blankCanvas() { const img = byId("fsBgImg"), cv = byId("fsCanvas"); img.onload = null; img.removeAttribute("src"); cv.width = cv.height = 0; fsHistory = []; }
+async function loadTab(cid, ref) {
+  const seq = ++fsSeq;
+  fsActive = cid; fsT = { cid, ref: "" }; fsPages = []; blankCanvas(); renderTabs();
+  try {
+    const list = await chartsOf(cid);
+    if (seq !== fsSeq || !fsT) return;
+    fsPages = list.map(x => x.ref);
+    const hit = list.find(x => x.ref === ref) || list[0];
+    if (hit) openEditor(targetOf(cid, hit.ref, hit.ch));
+    else {
+      // 차트가 없는 손님: 빈 표를 보여 주고, 저장을 눌러야 만들어진다
+      const bg = chartTemplate(getC(cid));
+      openEditor({ cid, ref: "m:" + doc(collection(db, "customers", cid, "media")).id, bg, merged: bg, isNew: true });
+    }
+    renderTabs();
+  } catch (e) { console.error(e); if (seq === fsSeq) alert("차트를 불러오지 못했습니다. 탭을 다시 눌러 주세요."); }
+}
+function stashTab() {
+  const img = byId("fsBgImg"), cv = byId("fsCanvas");
+  if (!fsT || !img.getAttribute("src") || !img.naturalWidth) return;
+  const copy = document.createElement("canvas"); copy.width = cv.width; copy.height = cv.height; copy.getContext("2d").drawImage(cv, 0, 0);
+  fsDrafts.set(fsActive, { t: fsT, src: img.src, copy, hist: fsHistory, pages: fsPages, zoom: fsZoom, dirty: isDirty() });
+}
+function switchTab(cid) {
+  if (!fsT || (cid === fsActive && fsT.ref) || fsDrawing !== false) return;
+  stashTab();
+  const d = fsDrafts.get(cid);
+  if (!d || !d.dirty) return loadTab(cid, d?.t.isNew ? null : d?.t.ref);
+  fsSeq++; fsDrafts.delete(cid); fsActive = cid; blankCanvas();
+  fsT = d.t; fsPages = d.pages; fsHistory = d.hist;
+  const img = byId("fsBgImg"), cv = byId("fsCanvas");
+  img.onload = () => { cv.width = img.naturalWidth; cv.height = img.naturalHeight; cv.getContext("2d").drawImage(d.copy, 0, 0, cv.width, cv.height); applyZoom(d.zoom); renderTabs(); };
+  img.src = d.src; setFsTool("pen"); renderTabs();
+}
+function turnPage(step) {
+  const i = fsPages.indexOf(fsT?.ref); if (i < 0) return;
+  if (isDirty()) return alert("저장하지 않은 글씨가 있습니다. 저장한 뒤 넘겨 주세요.");
+  loadTab(fsActive, fsPages[(i + step + fsPages.length) % fsPages.length]);
+}
+function openCharts(cid) {
+  if (!getC(cid)) return;
+  closeModal();
+  buildTabs(cid); byId("fsEditor").hidden = false; setFsTool("pen"); loadTab(cid);
+}
+function openTodayCharts() { const first = [...todayTimes().keys()][0]; if (first) openCharts(first); }
+function askCloseEditor() {
+  const names = [...fsDrafts].filter(([id, d]) => d.dirty && id !== fsActive).map(([id]) => getC(id)?.name);
+  if (isDirty()) names.unshift(getC(fsActive)?.name);
+  if (names.length && !confirm(`저장하지 않은 글씨가 있습니다 (${names.join(", ")}). 닫으면 사라집니다. 닫을까요?`)) return;
+  closeEditor();
+}
 function openEditor(t) {
+  if (byId("fsEditor").hidden) { buildTabs(t.cid); fsPages = []; chartsOf(t.cid).then(l => { if (fsActive === t.cid) { fsPages = l.map(x => x.ref); renderTabs(); } }).catch(console.warn); }
   fsT = t; fsHistory = [];
   const img = byId("fsBgImg"), cv = byId("fsCanvas");
+  let old = null;
   img.onload = () => { cv.width = img.naturalWidth; cv.height = img.naturalHeight; const g = cv.getContext("2d"); g.clearRect(0, 0, cv.width, cv.height);
+    if (old) g.drawImage(old, 0, 0, cv.width, cv.height);
     applyZoom(1);
     byId("fsBgImg").parentElement.parentElement.scrollTo(0, 0);
-    if (t.ink) { const ink = new Image(); ink.onload = () => g.drawImage(ink, 0, 0, cv.width, cv.height); ink.src = t.ink; }
   };
-  // 필기 층이 따로 저장된 차트는 원본 양식 위에 올려서, 지난 글씨도 지울 수 있게 한다
-  img.src = t.ink ? t.bg : (t.merged || t.bg);
-  setFsTool("pen"); byId("fsEditor").hidden = false;
+  // 저장한 글씨는 바탕에 합쳐서 보여 준다 → 지우개·되돌리기는 이번에 새로 쓴 글씨에만 적용
+  const unlock = t.unlock; t.unlock = false;
+  t.inkImg = null;
+  img.removeAttribute("src");
+  cv.width = cv.height = 0;
+  if (t.ink) {
+    const load = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+    Promise.all([load(t.bg), load(t.ink)]).then(([bg, ink]) => {
+      if (fsT !== t) return;
+      if (unlock) { old = ink; img.src = t.bg; return; }
+      const base = document.createElement("canvas"); base.width = bg.naturalWidth; base.height = bg.naturalHeight;
+      const g = base.getContext("2d"); g.drawImage(bg, 0, 0); g.drawImage(ink, 0, 0, base.width, base.height);
+      t.inkImg = ink; img.src = base.toDataURL("image/png");
+    }).catch(() => { if (fsT === t) { alert("차트를 여는 데 실패했습니다. 다시 열어주세요."); closeEditor(); } });
+  } else img.src = t.merged || t.bg;
+  setFsTool("pen"); byId("fsEditor").hidden = false; renderTabs();
 }
-function closeEditor() { byId("fsEditor").hidden = true; fsT = null; fsHistory = []; }
+function closeEditor() { byId("fsEditor").hidden = true; fsT = null; fsHistory = []; fsSeq++; fsDrafts.clear(); }
 // 양식 크기: 1 = 화면에 전체가 보이는 크기
 let fsZoom = 1;
 function applyZoom(z, ax, ay) {
@@ -1192,15 +1303,19 @@ function addText() {
 function saveEditor() {
   const t = fsT, c = t && getC(t.cid); if (!c) return;
   const img = byId("fsBgImg"), out = document.createElement("canvas");
+  if (!img.getAttribute("src") || !img.naturalWidth) return alert("차트를 아직 여는 중입니다. 잠시 후 눌러 주세요.");
   out.width = img.naturalWidth; out.height = img.naturalHeight;
   const o = out.getContext("2d"); o.drawImage(img, 0, 0); o.drawImage(byId("fsCanvas"), 0, 0);
   const merged = out.toDataURL("image/jpeg", 0.85);
   if (t.ref[0] === "m") {
     const data = { bg: t.bg, merged };
     const clean = !!t.ink || t.merged === t.bg;
-    if (clean) { data.ink = byId("fsCanvas").toDataURL("image/png"); if (docBytes(data) > LIMIT) { data.ink = ""; data.bg = merged; } }
+    if (clean) {
+      const layer = document.createElement("canvas"); layer.width = out.width; layer.height = out.height;
+      const l = layer.getContext("2d"); if (t.inkImg) l.drawImage(t.inkImg, 0, 0, out.width, out.height); l.drawImage(byId("fsCanvas"), 0, 0);
+      data.ink = layer.toDataURL("image/png"); if (docBytes(data) > LIMIT) { data.ink = ""; data.bg = merged; } }
     if (!fits(data)) return;
-    if (t.ref.slice(2) && mediaCache.some(m => m.id === t.ref.slice(2))) updateDoc(doc(db, "customers", t.cid, "media", t.ref.slice(2)), data).catch(writeFailed);
+    if (!t.isNew) updateDoc(doc(db, "customers", t.cid, "media", t.ref.slice(2)), data).catch(writeFailed);
     else setDoc(doc(db, "customers", t.cid, "media", t.ref.slice(2)), { type: "chart", ...data, date: todayStr(), createdAt: Date.now() }, { merge: true }).catch(writeFailed);
   } else {
     const i = (c.customCharts || []).findIndex(x => JSON.stringify(x) === t.orig);
@@ -1211,10 +1326,12 @@ function saveEditor() {
       // 용량 초과: 새 저장소에 올라간 것을 확인한 뒤에만 기존 항목을 정리
       const r = addMedia(c.id, { type: "chart", bg: t.bg, merged, date: c.customCharts[i].date || todayStr(), createdAt: Date.now() });
       if (!r) return;
+      t.savedRef = "m:" + r.id;
       r.done.then(() => { const now = getC(t.cid); updateCust(t.cid, { customCharts: now.customCharts.filter(x => JSON.stringify(x) !== t.orig) }); }).catch(() => {});
     }
   }
-  closeEditor();
+  if (fsTabIds.length < 2) return closeEditor();
+  fsHistory = []; fsDrafts.delete(fsActive); loadTab(t.cid, t.savedRef || t.ref);
 }
 
 /* ───────── 동의서 (서식 4종 · 모든 입력 항목 저장) ───────── */
@@ -1596,7 +1713,9 @@ const ACT = {
   previewChart: (d) => { byId("previewImg").src = refSrc(d.ref, "chart"); byId("preview").hidden = false; },
   closePreview: () => { byId("preview").hidden = true; },
   delPhoto: (d) => deleteImage(d.ref, "photo"), delChart: (d) => deleteImage(d.ref, "chart"), editChart: (d) => openEditorByRef(d.ref),
-  fsClose: closeEditor, fsSave: saveEditor, fsUndo: undo, fsText: addText, tool: (d) => setFsTool(d.tool),
+  fsUnlock: unlockInk,
+  fsTab: (d) => switchTab(d.id), fsPage: (d) => turnPage(Number(d.d)), todayCharts: openTodayCharts, apptChart: (d) => openCharts(d.id),
+  fsClose: askCloseEditor, fsSave: saveEditor, fsUndo: undo, fsText: addText, tool: (d) => setFsTool(d.tool),
   zoomIn: () => applyZoom(fsZoom * 1.3), zoomOut: () => applyZoom(fsZoom / 1.3), zoomFit: () => applyZoom(1),
   newChart, penColor: (d) => { byId("fsColor").value = d.c; setFsTool("pen"); },
   penSize: (d) => { fsSize = Number(d.w); document.querySelectorAll('[data-act="penSize"]').forEach(b => b.classList.toggle("pri", b.dataset.w === d.w)); setFsTool("pen"); },
@@ -1637,7 +1756,7 @@ document.addEventListener("change", (e) => {
   else if (t.id === "pastInput") pastRead(t.files).finally(() => { t.value = ""; });
   else if (t.id === "gnInput") gnRead(t.files).finally(() => { t.value = ""; });
   else if (t.dataset.gn) gnRows[t.dataset.gn].cid = t.value;
-  else if (t.id === "fsBgInput" && t.files.length && fsT) compressImage(t.files[0], 1300).then(bg => { openEditor({ ...fsT, bg, merged: bg }); t.value = ""; });
+  else if (t.id === "fsBgInput" && t.files.length && fsT) compressImage(t.files[0], 1300).then(bg => { openEditor({ ...fsT, bg, merged: bg, dirty: true }); t.value = ""; });
 });
 addEventListener("resize", () => { const d = device(); if (d !== dev) { dev = d; renderShell(); render(); } });
 (() => {
@@ -1677,7 +1796,7 @@ addEventListener("resize", () => { const d = device(); if (d !== dev) { dev = d;
     const p = pos(e); ctx.lineCap = "round"; ctx.lineJoin = "round";
     if (fsTool === "erase") { ctx.globalCompositeOperation = "destination-out"; ctx.globalAlpha = 1; ctx.lineWidth = Math.max(24, cv.width * 0.03); }
     else if (fsTool === "hi") { ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 0.28; ctx.strokeStyle = "#fde047"; ctx.lineWidth = Math.max(22, cv.width * 0.028); }
-    else { ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; ctx.strokeStyle = byId("fsColor").value; ctx.lineWidth = Math.max(2, cv.width * fsSize); }
+    else { ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; ctx.strokeStyle = byId("fsColor").value; ctx.lineWidth = Math.max(1, cv.width * fsSize); }
     ctx.lineTo(p.x, p.y); ctx.stroke(); e.preventDefault();
   });
   ["pointerup","pointercancel"].forEach(n => addEventListener(n, (e) => { if (fsDrawing === e.pointerId) { fsDrawing = false; ctx.globalAlpha = 1; } }));
