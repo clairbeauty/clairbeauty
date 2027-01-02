@@ -377,6 +377,9 @@ const isActive = (v) => !["취소", "노쇼"].includes(v.status);
 const isSale = (v) => !isBooking(v) || (!!v.auto && isActive(v) && v.date <= todayStr());
 const charges = (v) => !isBooking(v) || (!!v.auto && isActive(v) && !v.deferred);
 const realAmt = (v) => DEDUCT.includes(v.pay) ? 0 : Number(v.amount || 0);
+// 나눠 결제: amount = 총액, 그중 amount2 는 pay2 로 결제
+const paidBy = (v, p) => (v.pay === p ? Number(v.amount || 0) - (v.pay2 ? Number(v.amount2 || 0) : 0) : 0) + (v.pay2 === p ? Number(v.amount2 || 0) : 0);
+const payText = (v) => v.pay2 ? `${v.pay} ${Number(v.amount - v.amount2).toLocaleString("ko-KR")} + ${v.pay2} ${Number(v.amount2).toLocaleString("ko-KR")}` : v.pay;
 const allVisits = () => customers.flatMap(c => (c.visits || []).map((v, i) => ({ c, v, i })));
 const bookingsOn = (d) => allVisits().filter(x => isBooking(x.v) && x.v.date === d).sort((a, b) => (a.v.time || "").localeCompare(b.v.time || ""));
 const sales = () => allVisits().filter(x => isSale(x.v));
@@ -658,10 +661,10 @@ function latestHTML(c) {
   const list = sortedVisits(c), last = list.find(x => isSale(x.v)) || list.find(x => x.v.date <= todayStr());
   if (!last) return `<div class="muted">아직 방문 내역이 없습니다.</div>`;
   const v = last.v;
-  return `<div class="note-big"><b>지난 방문 · ${esc(v.date)}</b><div>${esc(v.service)} ${isSale(v) ? `· ${num(v.amount)}원 · ${esc(v.pay)}` : ""}</div>${specTags(v)}</div>`;
+  return `<div class="note-big"><b>지난 방문 · ${esc(v.date)}</b><div>${esc(v.service)} ${isSale(v) ? `· ${num(v.amount)}원 · ${esc(payText(v))}` : ""}</div>${specTags(v)}</div>`;
 }
 function visitRows(c) {
-  return sortedVisits(c).map(({ v, i }) => `<button type="button" class="li" data-act="${isBooking(v) ? "appt" : "editVisit"}" data-id="${c.id}" data-i="${i}"><span><b>${esc(v.date)} ${esc(v.time || "")} · ${esc(v.service)}</b><small>${esc(v.kind)} · ${esc(v.cat || "시술")} · ${esc(v.pay)}${v.status ? " · " + esc(v.status) : ""}</small>${specTags(v)}</span><b>${num(v.amount)}</b></button>`).join("") || `<div class="empty">기록이 없습니다.</div>`;
+  return sortedVisits(c).map(({ v, i }) => `<button type="button" class="li" data-act="${isBooking(v) ? "appt" : "editVisit"}" data-id="${c.id}" data-i="${i}"><span><b>${esc(v.date)} ${esc(v.time || "")} · ${esc(v.service)}</b><small>${esc(v.kind)} · ${esc(v.cat || "시술")} · ${esc(payText(v))}${v.status ? " · " + esc(v.status) : ""}</small>${specTags(v)}</span><b>${num(v.amount)}</b></button>`).join("") || `<div class="empty">기록이 없습니다.</div>`;
 }
 const legacyOrMedia = (c, type) => [
   ...mediaCache.filter(m => m.type === type && mediaFor === c.id).map(m => ({ ref: "m:" + m.id, src: m.merged || m.bg || m.data })),
@@ -712,18 +715,18 @@ function salesHTML() {
   const sum = (f) => rows.filter(f).reduce((s, x) => s + Number(x.v.amount || 0), 0);
   const total = rows.reduce((s, x) => s + realAmt(x.v), 0);
   const deducted = sum(x => DEDUCT.includes(x.v.pay));
-  const payRows = PAYS.map(p => `<div class="li"><span>${p}</span><b>${num(sum(x => x.v.pay === p))}</b></div>`).join("");
+  const payRows = PAYS.map(p => `<div class="li"><span>${p}</span><b>${num(rows.reduce((a, x) => a + paidBy(x.v, p), 0))}</b></div>`).join("");
   const controls = `<section class="card stack"><div class="between"><h1>매출 · 통계</h1><div class="row">${["매출","장부","통계"].map(t => `<button type="button" class="chip ${S.salesTab === t ? "on" : ""}" data-act="salesTab" data-tab="${t}">${t}</button>`).join("")}<button type="button" class="btn sm pri" data-act="newSale">+ 매출 등록</button></div></div>
     <div class="row">${[["today","오늘"],["thisMonth","당월"],["prevMonth","전월"]].map(([k, n]) => `<button type="button" class="chip ${S.period === k ? "on" : ""}" data-act="period" data-p="${k}">${n}</button>`).join("")}</div><div class="grid2" style="max-width:420px"><input type="date" id="salesStart" aria-label="시작일" value="${start}"><input type="date" id="salesEnd" aria-label="종료일" value="${end}"></div>
     <div class="row">${CATS.map(c => `<label class="row" style="gap:5px"><input type="checkbox" class="s-type" value="${c}" ${S.cats.has(c) ? "checked" : ""}>${c}</label>`).join("")}</div></section>`;
   const kpi = `<div class="grid4"><div class="card dark">실 매출액<div class="kpi">${num(total)}</div></div><div class="card">결제 건수<div class="kpi">${rows.length}건</div></div><div class="card">신규 고객<div class="kpi">${customers.filter(c => { const d = createdDate(c); return d && d >= start && d <= end; }).length}명</div></div><div class="card">선불 차감 (매출 제외)<div class="kpi">${num(deducted)}</div></div></div>`;
-  const list = `<section class="card"><h2>결제 내역</h2>${rows.map(x => `<button type="button" class="li" data-act="editVisit" data-id="${x.c.id}" data-i="${x.i}"><span><b>${esc(x.c.name)} · ${esc(x.v.service)}</b><small>${esc(x.v.date)} · ${esc(x.v.cat || "시술")} · ${esc(x.v.pay)}</small></span><b>${num(x.v.amount)}</b></button>`).join("") || `<div class="empty">등록된 정보가 없습니다.</div>`}</section>`;
+  const list = `<section class="card"><h2>결제 내역</h2>${rows.map(x => `<button type="button" class="li" data-act="editVisit" data-id="${x.c.id}" data-i="${x.i}"><span><b>${esc(x.c.name)} · ${esc(x.v.service)}</b><small>${esc(x.v.date)} · ${esc(x.v.cat || "시술")} · ${esc(payText(x.v))}</small></span><b>${num(x.v.amount)}</b></button>`).join("") || `<div class="empty">등록된 정보가 없습니다.</div>`}</section>`;
   const pay = `<section class="card"><h2>결제수단</h2>${payRows}<div class="li"><b>실 매출액</b><b>${num(total)}</b></div></section>`;
   let body;
   if (S.salesTab === "매출") body = `<div class="${dev === "m" ? 'stack' : 'grid2" style="align-items:start'}">${pay}${list}</div>`;
   else if (S.salesTab === "장부") {
     const days = [...new Set(rows.map(x => x.v.date))];
-    body = `<section class="card scroll-x"><table><thead><tr><th>날짜</th><th>건수</th>${PAYS.map(p => `<th>${p}</th>`).join("")}<th>실매출</th><th>선불차감</th></tr></thead><tbody>${days.map(d => { const r = rows.filter(x => x.v.date === d); const s = (f) => num(r.filter(f).reduce((a, x) => a + Number(x.v.amount || 0), 0)); return `<tr><td>${esc(d)}</td><td>${r.length}</td>${PAYS.map(p => `<td>${s(x => x.v.pay === p)}</td>`).join("")}<td><b>${num(r.reduce((a, x) => a + realAmt(x.v), 0))}</b></td><td>${s(x => DEDUCT.includes(x.v.pay))}</td></tr>`; }).join("")}</tbody></table>${days.length ? "" : `<div class="empty">등록된 정보가 없습니다.</div>`}</section>`;
+    body = `<section class="card scroll-x"><table><thead><tr><th>날짜</th><th>건수</th>${PAYS.map(p => `<th>${p}</th>`).join("")}<th>실매출</th><th>선불차감</th></tr></thead><tbody>${days.map(d => { const r = rows.filter(x => x.v.date === d); const s = (f) => num(r.filter(f).reduce((a, x) => a + Number(x.v.amount || 0), 0)); return `<tr><td>${esc(d)}</td><td>${r.length}</td>${PAYS.map(p => `<td>${num(r.reduce((a, x) => a + paidBy(x.v, p), 0))}</td>`).join("")}<td><b>${num(r.reduce((a, x) => a + realAmt(x.v), 0))}</b></td><td>${s(x => DEDUCT.includes(x.v.pay))}</td></tr>`; }).join("")}</tbody></table>${days.length ? "" : `<div class="empty">등록된 정보가 없습니다.</div>`}</section>`;
   } else {
     const paid = customers.map(c => (c.visits || []).filter(isSale).map(v => v.date).sort()).filter(a => a.length);
     const line = (k, v) => `<div class="li"><span>${k}</span><b>${v}</b></div>`;
@@ -922,14 +925,28 @@ function menuPicker(kind) {
   if (kind !== "예약") for (const k of ["tickets", "balances"]) if (menu[k].length) groups.push([MENU_KINDS[k], `<div class="row chips">${menu[k].map(m => chip(k, m)).join("")}</div>`]);
   return `<div style="margin-bottom:12px"><div class="row chips" style="margin-bottom:8px">${groups.map(([t], i) => `<button type="button" class="btn sm line" data-act="openCat" data-i="${i}">${esc(t)} ▾</button>`).join("")}</div>${groups.map(([, body], i) => `<div data-panel="${i}" hidden>${body}</div>`).join("")}</div>`;
 }
+// 수정 화면: 이미 들어 있는 시술은 눌린 상태로 표시
+function markPicked() {
+  const parts = byId("v_service").value.split(" + ").map(x => x.trim());
+  document.querySelectorAll('[data-act="pickMenu"]').forEach(el => {
+    const m = menu[el.dataset.k].find(x => x.id === el.dataset.id);
+    if (m && parts.includes(fullName(m))) { picked.push(m); el.setAttribute("aria-pressed", "true"); el.classList.add("pri"); }
+  });
+}
 function openCat(d) { document.querySelectorAll("[data-panel]").forEach(p => { p.hidden = p.dataset.panel !== d.i || !p.hidden; }); }
 function pickMenu(d, el) {
   const m = menu[d.k].find(x => x.id === d.id); if (!m) return;
   const on = el.getAttribute("aria-pressed") !== "true";
   el.setAttribute("aria-pressed", on); el.classList.toggle("pri", on);
   picked = on ? [...picked, m] : picked.filter(x => x.id !== m.id);
-  byId("v_service").value = picked.map(fullName).join(" + ");
-  byId("v_amount").value = picked.length ? picked.reduce((s, x) => s + x.price, 0) : "";
+  // 이미 적힌 시술·금액은 그대로 두고, 누른 항목만 더하거나 뺀다
+  const name = fullName(m), svc = byId("v_service"), amt = byId("v_amount");
+  const parts = svc.value.split(" + ").map(x => x.trim()).filter(Boolean);
+  if (on) parts.push(name); else { const i = parts.lastIndexOf(name); if (i >= 0) parts.splice(i, 1); }
+  svc.value = parts.join(" + ");
+  const total = Math.max(0, (Number(amt.value) || 0) + (on ? m.price : -m.price));
+  amt.value = parts.length || total ? total : "";
+  syncSplit();
   if (on && d.k !== "services" && byId("v_cat")) byId("v_cat").value = d.k === "balances" ? "정액권" : "횟수권";
 }
 
@@ -950,10 +967,12 @@ function openVisitForm({ kind, cid = null, index = null, date, time, from = null
     `<div class="grid2">${field("날짜", input("v_date", v.date, "date"))}${field("시간", select("v_time", times, v.time || "10:00"))}${field("구분", select("v_cat", CATS, v.cat || "시술"))}${field("결제수단", select("v_pay", [...PAYS, ...DEDUCT], v.pay))}</div>
     <div id="v_passWrap"></div>
     <div class="grid2">${field("시술명", input("v_service", v.service === v.kind ? "" : v.service, "text", 'placeholder="예: 속눈썹펌"'))}${field("금액(원)", input("v_amount", v.amount, "number", 'min="0" inputmode="numeric"'))}</div>
+    <div id="v_splitWrap"><div class="grid2">${field("함께 결제 (선택)", select("v_pay2", [["", "안 함"], ...PAYS.map(p => [p, p])], v.pay2 || ""))}${field("그 수단으로 낸 금액(원)", input("v_amount2", v.amount2 || "", "number", 'min="0" inputmode="numeric"'))}</div><p class="muted" id="v_splitText" style="margin:0 0 10px"></p></div>
     <h3 style="margin:6px 0 8px">사용 재료 · 상담 기록</h3><div class="grid2">${field("롯드 (속눈썹펌)", input("v_rod", v.rod))}${field("연장래쉬 (컬·두께·길이)", input("v_lash", v.lash))}${field("색소 (반영구)", input("v_pigment", v.pigment))}${field("니들 / 팁", input("v_needle", v.needle))}</div>` +
     field("시술 내용 / 펌제·글루·특이사항", `<textarea id="v_note" rows="3">${esc(v.note)}</textarea>`) +
     `<div class="between">${old ? `<button type="button" class="btn bad" data-act="delVisit">삭제</button>` : "<span></span>"}<button type="button" class="btn pri" data-act="saveVisit">저장</button></div>`);
-  if (v.kind === "예약") byId("v_amount").closest(".grid2").insertAdjacentHTML("afterend", `<p class="muted" style="margin:0 0 10px">금액을 넣으면 예약일에 매출로 자동 반영됩니다.</p>`);
+  markPicked();
+  if (v.kind === "예약") byId("v_splitWrap").insertAdjacentHTML("afterend", `<p class="muted" style="margin:0 0 10px">시술은 여러 개 누르면 합쳐집니다.<br>금액을 넣으면 예약일에 매출로 자동 반영됩니다.</p>`);
   syncPassOptions();
 }
 const custOptions = (list) => list.map(x => [x.id, `${x.name} (${x.phone || "-"})`]);
@@ -963,8 +982,15 @@ function filterVisitCust(q) {
   syncPassOptions();
 }
 const formCustomer = () => getC(visitForm.cid || byId("v_cust").value);
+function syncSplit() {
+  const wrap = byId("v_splitWrap"); if (!wrap) return;
+  const pay = byId("v_pay").value, p2 = byId("v_pay2").value, total = Number(byId("v_amount").value || 0), a2 = Number(byId("v_amount2").value || 0);
+  wrap.hidden = DEDUCT.includes(pay);
+  byId("v_splitText").textContent = !p2 ? "" : p2 === pay ? "위의 결제수단과 다른 것을 골라 주세요." : a2 > 0 && a2 < total ? payText({ pay, amount: total, pay2: p2, amount2: a2 }) + " = 총 " + total.toLocaleString("ko-KR") + "원" : "'금액(원)'에는 총액을, 여기에는 그중 " + p2 + " 금액을 적어 주세요.";
+}
 function syncPassOptions() {
   const wrap = byId("v_passWrap"); if (!wrap) return;
+  syncSplit();
   if (byId("v_pay").value !== "횟수권차감") { wrap.innerHTML = ""; return; }
   const old = visitForm.orig ? JSON.parse(visitForm.orig) : null;
   const legacy = old?.pay === "횟수권차감" && !old.passId;
@@ -997,6 +1023,15 @@ function saveVisit() {
   const g = (k) => byId("v_" + k).value.trim();
   const entry = { ...(old || {}), id: old?.id || newId(), kind: visitForm.kind, date: g("date"), time: g("time"), cat: g("cat"), pay: g("pay"), service: g("service") || visitForm.kind, amount: Number(g("amount") || 0), rod: g("rod"), lash: g("lash"), pigment: g("pigment"), needle: g("needle"), note: g("note") };
   if (!entry.date) return alert("날짜를 입력해 주세요.");
+  const pay2 = DEDUCT.includes(entry.pay) ? "" : g("pay2"), amount2 = Number(g("amount2") || 0);
+  if (pay2) {
+    if (pay2 === entry.pay) return alert("함께 결제 수단은 결제수단과 다르게 골라 주세요.");
+    if (!(amount2 > 0 && amount2 < entry.amount)) return alert("함께 결제 금액은 총 금액보다 적게 적어 주세요.");
+    entry.pay2 = pay2; entry.amount2 = amount2;
+  } else {
+    if (amount2 > 0 && !DEDUCT.includes(entry.pay)) return alert("'함께 결제' 수단을 골라 주세요.");
+    delete entry.pay2; delete entry.amount2;
+  }
   // 이미 완료 처리된 이전 예약은 따로 입력한 매출이 있을 수 있어 자동 반영하지 않음
   if (isBooking(entry)) { if ((entry.amount > 0 || entry.pay === "횟수권차감") && (!old || old.auto || !old.status)) entry.auto = true; else delete entry.auto; }
   const state = stateOf(c);
@@ -1035,7 +1070,7 @@ let apptRef = null;
 function openAppt(cid, i) {
   const c = getC(cid), v = c?.visits?.[i]; if (!v) return;
   apptRef = { cid, orig: JSON.stringify(v) };
-  openModal(mhead("예약 상세") + `<h3>${esc(c.name)} <span class="muted">${esc(c.phone)}</span></h3><button type="button" class="btn pri" data-act="apptChart" data-id="${c.id}">차트 쓰기</button><p><b>${esc(v.date)} ${esc(v.time || "")}</b> · ${esc(v.service)} <span class="tag">${esc(statusName(v.status))}</span></p>${v.auto ? `<p><b>${num(v.amount)}원 · ${esc(v.pay)}</b> <span class="muted">${v.pay === "횟수권차감" ? (!isActive(v) ? "차감 취소" : v.deferred ? "차감 대기" : "차감 완료") : !isActive(v) ? "매출 제외" : v.date <= todayStr() ? "매출 반영됨" : "예약일에 매출 반영"}</span></p>` : ""}${c.memo ? `<div class="alert">${esc(c.memo)}</div>` : ""}${specTags(v)}
+  openModal(mhead("예약 상세") + `<h3>${esc(c.name)} <span class="muted">${esc(c.phone)}</span></h3><button type="button" class="btn pri" data-act="apptChart" data-id="${c.id}">차트 쓰기</button><p><b>${esc(v.date)} ${esc(v.time || "")}</b> · ${esc(v.service)} <span class="tag">${esc(statusName(v.status))}</span></p>${v.auto ? `<p><b>${num(v.amount)}원 · ${esc(payText(v))}</b> <span class="muted">${v.pay === "횟수권차감" ? (!isActive(v) ? "차감 취소" : v.deferred ? "차감 대기" : "차감 완료") : !isActive(v) ? "매출 제외" : v.date <= todayStr() ? "매출 반영됨" : "예약일에 매출 반영"}</span></p>` : ""}${c.memo ? `<div class="alert">${esc(c.memo)}</div>` : ""}${specTags(v)}
     <div class="grid2" style="margin-top:14px"><button type="button" class="btn line" data-act="cust" data-id="${cid}">고객 보기</button>${v.auto || v.status ? "" : `<button type="button" class="btn gold" data-act="editVisit" data-id="${cid}" data-i="${i}">금액 입력 (매출 반영)</button>`}<button type="button" class="btn" data-act="editVisit" data-id="${cid}" data-i="${i}">예약 수정</button><button type="button" class="btn" data-act="status" data-s="${v.status ? "" : "완료"}">${v.status ? "예약 상태로 되돌리기" : v.deferred ? "완료 처리 (1회 차감)" : "완료 처리"}</button><button type="button" class="btn" data-act="status" data-s="진행">시술중</button><button type="button" class="btn" data-act="status" data-s="노쇼">예약불이행</button><button type="button" class="btn" data-act="status" data-s="취소">예약 취소</button></div><button type="button" class="btn bad" style="margin-top:8px;width:100%" data-act="delAppt">기록 삭제</button>`);
 }
 function setStatus(status) {
@@ -1739,12 +1774,14 @@ function onSearch(e) {
   if (S.route === "customers") render();
 }
 document.addEventListener("input", onSearch);
+document.addEventListener("input", (e) => { if (e.target.id === "v_amount" || e.target.id === "v_amount2") syncSplit(); });
 document.addEventListener("change", (e) => {
   const t = e.target;
   if (t.id === "custSort") { S.sort = t.value; render(); }
   else if (t.id === "salesStart" || t.id === "salesEnd") { const [s, en] = periodRange(); S.start = s; S.end = en; S.period = "custom"; if (t.value) S[t.id === "salesStart" ? "start" : "end"] = t.value; render(); }
   else if (t.classList.contains("s-type")) { t.checked ? S.cats.add(t.value) : S.cats.delete(t.value); render(); }
   else if (t.id === "v_pay" || t.id === "v_cust") syncPassOptions();
+  else if (t.id === "v_pay2") syncSplit();
   else if (t.id === "formType") consentFields(t.value);
   else if (t.id === "quickPhotoInput") uploadPhotos(t.files).finally(() => { t.value = ""; });
   else if (t.id === "customChartInput") uploadChart(t.files).finally(() => { t.value = ""; });
