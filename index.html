@@ -939,7 +939,7 @@ function openVisitForm({ kind, cid = null, index = null, date, time, from = null
   const times = SLOTS_30.includes(v.time) || !v.time ? SLOTS_30 : [...SLOTS_30, v.time].sort();
   const sorted = [...customers].sort((a, b) => (a.name || "").localeCompare(b.name || "", "ko"));
   openModal(mhead((old ? "" : "") + (v.kind === "예약" ? (old ? "예약 수정" : "예약 등록") : (old ? "매출 수정" : "매출 입력"))) +
-    (cid ? `<div style="margin-bottom:10px"><b>${esc(c.name)}</b> <span class="muted">${esc(c.phone)}</span></div>` : field("고객 선택", select("v_cust", sorted.map(x => [x.id, `${x.name} (${x.phone || "-"})`]), sorted[0].id))) +
+    (cid ? `<div style="margin-bottom:10px"><b>${esc(c.name)}</b> <span class="muted">${esc(c.phone)}</span></div>` : field("고객 검색", input("v_custQ", "", "search", 'placeholder="이름·초성·끝번호 4자리" autocomplete="off"')) + field("고객 선택", select("v_cust", custOptions(sorted), sorted[0].id))) +
     menuPicker(v.kind) +
     `<div class="grid2">${field("날짜", input("v_date", v.date, "date"))}${field("시간", select("v_time", times, v.time || "10:00"))}${field("구분", select("v_cat", CATS, v.cat || "시술"))}${field("결제수단", select("v_pay", [...PAYS, ...DEDUCT], v.pay))}</div>
     <div id="v_passWrap"></div>
@@ -948,6 +948,12 @@ function openVisitForm({ kind, cid = null, index = null, date, time, from = null
     field("시술 내용 / 펌제·글루·특이사항", `<textarea id="v_note" rows="3">${esc(v.note)}</textarea>`) +
     `<div class="between">${old ? `<button type="button" class="btn bad" data-act="delVisit">삭제</button>` : "<span></span>"}<button type="button" class="btn pri" data-act="saveVisit">저장</button></div>`);
   if (v.kind === "예약") byId("v_amount").closest(".grid2").insertAdjacentHTML("afterend", `<p class="muted" style="margin:0 0 10px">금액을 넣으면 예약일에 매출로 자동 반영됩니다.</p>`);
+  syncPassOptions();
+}
+const custOptions = (list) => list.map(x => [x.id, `${x.name} (${x.phone || "-"})`]);
+function filterVisitCust(q) {
+  const list = customers.filter(c => matches(c, q.trim().toLowerCase())).sort((a, b) => (a.name || "").localeCompare(b.name || "", "ko"));
+  byId("v_cust").innerHTML = (list.length ? custOptions(list) : [["", "검색 결과가 없습니다"]]).map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join("");
   syncPassOptions();
 }
 const formCustomer = () => getC(visitForm.cid || byId("v_cust").value);
@@ -977,7 +983,7 @@ function commitVisits(c, visits, state, bookingChanged) {
 }
 const stateOf = (c) => ({ balance: Number(c.balance || 0), passes: (c.passes || []).map(p => ({ ...p })) });
 function saveVisit() {
-  const c = formCustomer(); if (!c) return;
+  const c = formCustomer(); if (!c) return alert("고객을 선택해 주세요.");
   const visits = [...(c.visits || [])];
   let idx = -1;
   if (visitForm.orig) { idx = findVisit(c, visitForm.orig); if (idx < 0) return alert("다른 기기에서 이 기록이 변경되었습니다. 창을 닫고 다시 열어주세요."); }
@@ -1607,6 +1613,7 @@ document.addEventListener("click", (e) => {
 });
 function onSearch(e) {
   const id = e.target.id;
+  if (id === "v_custQ") return filterVisitCust(e.target.value);
   if (id !== "searchInput" && id !== "topSearch") return;
   S.q = e.target.value;
   if (id === "topSearch") { if (S.route !== "customers") { S.route = "customers"; S.filter = "전체"; } const s = byId("searchInput"); if (s) s.value = S.q; }
